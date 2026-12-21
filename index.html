@@ -176,7 +176,37 @@ input[type="search"] { min-width: 220px; }
 
   <nav class="tabs" id="tabs" aria-label="Разделы трекера"></nav>
 
+  <div class="view" id="v-work" hidden>
+    <section class="card">
+      <div class="card-h"><h2>Елизавета · контроль первички</h2>
+        <a id="journal" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1SUnjYC-Zq4cFwJQUlpJh3hD9eErxkoS7_da4VKlqMv8/edit#gid=21">Внести действия в журнал ↗</a>
+      </div>
+      <div style="padding:18px 20px;line-height:1.6">
+        Елизавета проверяет документы и запрашивает недостающее у директора или департамента. Один документ занимает одну строку.
+        <div id="work-source" role="status" class="sub">Проверяем доступность журнала…</div>
+        <details><summary style="cursor:pointer">Загрузить свежие данные вручную</summary>
+          Скопируйте с листа «Документы» столбцы A–M вместе с заголовками и вставьте ниже. Данные останутся в этой вкладке до перезагрузки.
+          <textarea id="work-paste" style="display:block;width:100%;margin-top:8px" aria-label="Строки журнала"></textarea>
+          <div id="work-error" role="alert"></div>
+        </details>
+      </div>
+    </section>
+    <div id="work-results" hidden>
+      <div class="card-h"><label>Клиника <select id="work-org"></select></label>
+        <label>Действия с <input type="date" id="work-from"></label>
+        <label>по <input type="date" id="work-to"></label>
+      </div>
+      <section class="tiles" id="work-tiles"></section>
+      <section class="card" style="margin-top:24px">
+        <div class="card-h"><h2 id="work-title"></h2>
+          <select aria-label="Состояние документа" id="work-filter"><option value="">Все открытые</option><option>Просрочено</option><option>Нужен запрос</option><option>Без срока</option><option>Ждём ответ</option><option>На проверке</option><option>К проверке</option><option>Закрыто</option></select>
+        </div>
+        <div class="scroll"><table id="work-list"></table></div>
+      </section>
+    </div>
+  </div>
   <div class="view" id="v-summary">
+    <a href="#work">Первичка · работа Елизаветы →</a>
     <section class="tiles" id="tiles" aria-label="Итоги по сети"></section>
     <section class="card" aria-labelledby="h-clin">
       <div class="card-h">
@@ -299,6 +329,7 @@ input[type="search"] { min-width: 220px; }
   /* ---------- tabs ---------- */
   function renderTabs() {
     var html = '<a href="#svodka" data-v="svodka">Сводка</a>';
+    html += '<a href="#work" data-v="work">Елизавета · первичка</a>';
     D.clinics.forEach(function (c) {
       var code = CODES[c.sheet] || c.sheet, share = c.totals.unclosed ? c.totals.attention / c.totals.unclosed : 0;
       html += '<a href="#' + code + '" data-v="' + code + '">' + esc(SHORT[code] || c.title) + '<span class="tb' + (share >= 0.05 ? " bad" : "") + '" title="Требует внимания">' + mln(c.totals.attention).replace(" ₽", "") + "</span></a>";
@@ -309,13 +340,14 @@ input[type="search"] { min-width: 220px; }
   }
   function route() {
     var h = (location.hash || "").replace("#", "");
-    view = h && (h === "svodka" || h === "legenda" || (h === "buh" && D.acc) || clinicBy(h)) ? h : "svodka";
+    view = h && (h === "work" || h === "svodka" || h === "legenda" || (h === "buh" && D.acc) || clinicBy(h)) ? h : "svodka";
     Array.prototype.forEach.call($("tabs").querySelectorAll("a"), function (a) { if (a.getAttribute("data-v") === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("v-summary").hidden = view !== "svodka"; $("v-legend").hidden = view !== "legenda"; $("v-buh").hidden = view !== "buh";
-    $("v-clinic").hidden = view === "svodka" || view === "legenda" || view === "buh";
+    $("v-work").hidden = view !== "work";
+    $("v-clinic").hidden = view === "work" || view === "svodka" || view === "legenda" || view === "buh";
     if (view === "svodka") { renderTiles(); renderClinics(); renderChanges(); }
     else if (view === "buh") { renderBuh(); }
-    else if (view !== "legenda") { stFilter = "__attn"; query = ""; $("f-q").value = ""; supLimit = 150; cChgAll = false; renderClinic(); }
+    else if (view !== "work" && view !== "legenda") { stFilter = "__attn"; query = ""; $("f-q").value = ""; supLimit = 150; cChgAll = false; renderClinic(); }
     window.scrollTo(0, 0);
   }
 
@@ -494,9 +526,66 @@ input[type="search"] { min-width: 220px; }
     Array.prototype.forEach.call(document.querySelectorAll(".p-day"), function (b) { b.setAttribute("aria-pressed", p === "day" ? "true" : "false"); });
     Array.prototype.forEach.call(document.querySelectorAll(".p-week"), function (b) { b.setAttribute("aria-pressed", p === "week" ? "true" : "false"); });
     if (view === "svodka") { renderTiles(); renderClinics(); renderChanges(); }
-    else if (view !== "legenda" && view !== "buh") renderClinic();
+    else if (view !== "work" && view !== "legenda" && view !== "buh") renderClinic();
   }
 
+  let journalRows = [], manual = false;
+  function workDate(value) {
+    if (!value) return "";
+    const iso = value.trim().replace(/^(\d{2})\.(\d{2})\.(\d{4})$/, "$3-$2-$1");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || isNaN(Date.parse(iso)) ||
+        new Date(iso).toISOString().slice(0,10) !== iso) throw Error("Проверьте даты в журнале.");
+    return iso;
+  }
+  function showWork(rows, source) {
+    if (!rows.length || rows[0][0] !== "Клиника" || rows[0][11] !== "Закрыто")
+      throw Error("Вставьте строки с заголовками листа «Документы».");
+    const dates = [3,6,7,8,9,10,11];
+    journalRows = rows.slice(1).filter(r=>r.some(Boolean)).map(r=>{
+      if (!r[0] || !r[1] || !r[2]) throw Error("Укажите клинику, контрагента и документ в каждой строке.");
+      return Array.from({length:13},(_,i)=>dates.includes(i)?workDate(r[i]):r[i]||"");
+    });
+    $("work-org").innerHTML = '<option value="">Вся сеть</option>' +
+      [...new Set(journalRows.map(r=>r[0]))].sort().map(n=>'<option>'+esc(n)+'</option>').join("");
+    $("work-source").textContent = source + " · документов в журнале " + journalRows.length;
+    $("work-results").hidden = false;
+    renderWork();
+  }
+  function renderWork() {
+    const org = $("work-org").value, from = $("work-from").value, to = $("work-to").value;
+    const rows = journalRows.filter(r=>!org || r[0]===org);
+    const count = i=>rows.filter(r=>r[i] && r[i]>=from && (!to || r[i]<=to)).length;
+    const today = new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Moscow"});
+    function status(r) {
+      if (r[11]) return "Закрыто";
+      if (r[10]) return "На проверке";
+      if (!r[6]) return r[3]?"Нужен запрос":"К проверке";
+      return !r[9]?"Без срока":r[9]<today?"Просрочено":"Ждём ответ";
+    }
+    const late = rows.filter(r=>status(r)==="Просрочено");
+    $("work-tiles").innerHTML = [["Проверено",count(3)],["Запросы",count(6)],["Напоминания",count(7)+count(8)],["Получено",count(10)],["Закрыто",count(11)]]
+      .map(([k,v])=>tile(k,v,"за выбранный период")).join("") +
+      tile("Ответ просрочен",late.length,"на сегодня по журналу");
+    const filter = $("work-filter").value;
+    const list = rows.filter(r=>filter?status(r)===filter:!r[11]).sort((a,b)=>
+      Number(status(b)==="Просрочено")-Number(status(a)==="Просрочено") || (a[9]||"z").localeCompare(b[9]||"z"));
+    $("work-title").textContent = (filter||"Открыто")+" · "+list.length+" на дату просмотра";
+    const date = s=>s.split("-").reverse().join(".");
+    $("work-list").innerHTML = "<thead><tr>"+["Статус","Клиника","Контрагент","Документ","Кому","Запрос","Напоминание","Срок","Получено","Закрыто","Комментарий"].map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+
+      list.map(r=>"<tr>"+[status(r),r[0],r[1],r[2],[r[4],r[5]].filter(Boolean).join(" · "),date(r[6]),date(r[8]||r[7]),date(r[9]),date(r[10]),date(r[11]),r[12]].map(x=>"<td>"+esc(x||"—")+"</td>").join("")+"</tr>").join("")+"</tbody>";
+  }
+  function initWork(pass) {
+    ["work-org","work-from","work-to","work-filter"].forEach(id=>$(id).onchange=renderWork);
+    $("work-paste").oninput=function(){
+      try {
+        showWork(this.value.trimEnd().split(/\r?\n/).map(s=>s.split("\t")), "Ручная загрузка");
+        manual=true; this.value=""; $("work-error").textContent="";
+      } catch(e) { $("work-error").textContent=e.message; }
+    };
+    fetch("journal.enc",{cache:"no-store"}).then(r=>r.json()).then(enc=>decrypt(enc,pass))
+      .then(data=>{if(!manual) showWork(data.rows,"Журнал обновлён "+data.time+" МСК");})
+      .catch(()=>{if(!manual) $("work-source").textContent="Снимок недоступен. Откройте сводку в журнале или вставьте строки вручную.";});
+  }
   function init(data) {
     D = data;
     D.statuses.forEach(function (s) { stMap[s[0]] = s; });
@@ -539,7 +628,7 @@ input[type="search"] { min-width: 220px; }
         btn.disabled = true; er.textContent = "";
         return decrypt(enc, pass).then(function (data) {
           if (remember) lsSet(pass);
-          lock.hidden = true; init(data);
+          lock.hidden = true; init(data); initWork(pass);
         }).catch(function () {
           lsSet(null); btn.disabled = false; er.textContent = "Неверный пароль"; p.focus(); p.select();
         });

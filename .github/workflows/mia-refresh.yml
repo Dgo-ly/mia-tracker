@@ -119,7 +119,7 @@ jobs:
           echo "published=true" >> "$GITHUB_OUTPUT"
       - name: Подготовить файлы для сайта
         id: pages
-        if: steps.commit.outputs.published == 'true' || github.event_name == 'push' || inputs.mode == 'deploy_current'
+        if: steps.commit.outputs.published == 'true' || github.event_name == 'schedule' || github.event_name == 'push' || inputs.mode == 'deploy_current'
         run: |
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           mkdir "$RUNNER_TEMP/pages"
@@ -130,6 +130,12 @@ jobs:
             echo "index_hash=$(sha256sum index.html | cut -d' ' -f1)"
             echo "revision=$(git rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
+      - name: Зашифровать журнал первички для сайта
+        if: steps.pages.outputs.deploy == 'true'
+        env:
+          MIA_TRACKER_PASSWORD: ${{ secrets.MIA_TRACKER_PASSWORD }}
+          MIA_GOOGLE_CREDENTIALS: ${{ secrets.MIA_GOOGLE_CREDENTIALS }}
+        run: python scripts/journal.py
       - uses: actions/upload-pages-artifact@v3
         if: steps.pages.outputs.deploy == 'true'
         with:
