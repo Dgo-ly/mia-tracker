@@ -180,6 +180,10 @@ input[type="search"] { min-width: 220px; }
     <section class="card">
       <div class="card-h"><h2>Елизавета · контроль первички</h2><a href="https://docs.google.com/spreadsheets/d/1Oq6AV99TJu9BT2U3UPSdipOsdtWTvSHyjYlAi41W5Os/edit#gid=0" target="_blank" rel="noopener">Контрагенты по клиникам ↗</a></div>
       <div class="card-h"><span id="w-info" role="status">Загрузка…</span><select id="w-period" aria-label="Период сравнения"><option value="1">За день</option><option value="7">За неделю</option></select></div>
+      <details style="padding:14px 20px"><summary style="cursor:pointer">Посмотреть свежие данные из «Лист1»</summary>
+        <p>Скопируйте диапазон A1:X вместе с заголовками и вставьте ниже. Предпросмотр остаётся в этой вкладке до перезагрузки и не меняет историю.</p>
+        <textarea id="w-paste" style="width:100%" aria-label="Данные из Лист1"></textarea><div id="w-message" role="alert"></div>
+      </details>
       <div class="card-h sub">Сравниваем снимки общего реестра. Автор правок неизвестен. Закрытыми считаем статусы «Закрыто» и «Не требуется». Дубликаты имени объединены, спорные изменения пропущены.</div>
     </section>
     <section class="tiles" id="w-kpi"></section>
@@ -571,14 +575,51 @@ input[type="search"] { min-width: 220px; }
     ["w-org","w-state","w-search"].forEach(id=>$(id).oninput=list);
     list();
   }
+  function previewWork(text, history) {
+    const rows=[];
+    let row=[], value="", quoted=false;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(c==='"' && (quoted || value==="")) {
+        if(quoted && text[i+1]==='"'){value+='"'; i++;}
+        else quoted=!quoted;
+      } else if(!quoted && (c==="\t" || c==="\n")){
+        row.push(value.trim()); value="";
+        if(c==="\n"){rows.push(row);row=[];}
+      } else value+=c;
+    }
+    if(quoted)throw Error();
+    row.push(value.trim());rows.push(row);
+    const h=rows.shift(), clinics=h.slice(1,6);
+    if(h[0]!=="Контрагент" || h[9]!=="Ответственный" || h[11]!=="Комментарий") throw Error();
+    const enabled=clinics.every((n,i)=>h[16+i]==="Статус · "+n);
+    const items=rows.filter(r=>r[0]).map(r=>{
+      const flags=clinics.map((n,k)=>k).filter(k=>r[k+1]?.toLowerCase()==="есть");
+      return [r[0],flags,...[7,8,9,10,11,16,17,18,19,20,21,22,23].map(i=>i<16||enabled?r[i]||"":"")];
+    }).filter(r=>r[1].length);
+    if(!items.length)throw Error();
+    const today=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Moscow"});
+    return {days:{...history,[today]:items},enabled,clinics,time:today+" · ручной просмотр"};
+  }
   async function initWork(pass) {
-    try {
-      const response=await fetch("primary.enc",{cache:"no-store"});
-      const data=await decrypt(await response.json(),pass);
+    let history={}, preview=false;
+    function display(data) {
       $("w-org").innerHTML='<option value="">Все клиники</option>'+data.clinics.map(n=>"<option>"+esc(n)+"</option>").join("");
       $("w-period").onchange=()=>renderWork(data);
       renderWork(data);
-    } catch(e) { $("w-info").textContent="Нет доступного снимка. Проверьте доступ сервисного аккаунта к листу «Лист1»."; }
+    }
+    $("w-paste").oninput=function(){
+      try {
+        display(previewWork(this.value,history));
+        preview=true; this.value=""; $("w-message").textContent="";
+      } catch(e){ $("w-message").textContent="Проверьте диапазон A1:X и заголовки таблицы."; }
+    };
+    try {
+      const response=await fetch("primary.enc",{cache:"no-store"});
+      const data=await decrypt(await response.json(),pass);
+      history=data.days;
+      if(!preview) display(data);
+    } catch(e) { if(!preview)$("w-info").textContent="Снимок недоступен. Проверьте права на «Лист1» или вставьте данные ниже."; }
   }
   function init(data) {
     D = data;
