@@ -1,4 +1,4 @@
-"""Generate an optional encrypted journal for Pages without storing raw rows."""
+"""Generate an encrypted journal for Pages without storing raw rows."""
 import json
 import os
 from datetime import datetime
@@ -32,4 +32,4 @@ if __name__ == "__main__":
         main()
         print("Журнал первички загружен.")
     except Exception:
-        print("::warning::Журнал первички недоступен. Проверьте доступ Google и заголовки.")
+        raise SystemExit("Журнал первички недоступен. Проверьте доступ Google и заголовки.") from None

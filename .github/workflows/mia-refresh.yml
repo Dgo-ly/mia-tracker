@@ -42,6 +42,7 @@ jobs:
       contents: write
     outputs:
       deploy: ${{ steps.pages.outputs.deploy }}
+      journal_hash: ${{ steps.journal.outputs.hash }}
       data_hash: ${{ steps.pages.outputs.data_hash }}
       index_hash: ${{ steps.pages.outputs.index_hash }}
       revision: ${{ steps.pages.outputs.revision }}
@@ -87,6 +88,7 @@ jobs:
           fi
       - name: Прочитать таблицы и подготовить обновление
         id: refresh
+        continue-on-error: ${{ github.event_name == 'schedule' || github.event_name == 'push' }}
         if: github.event_name == 'schedule' || inputs.mode == 'check' || inputs.mode == 'publish' || steps.preflight.outputs.needed == 'true'
         env:
           MIA_TRACKER_PASSWORD: ${{ secrets.MIA_TRACKER_PASSWORD }}
@@ -106,9 +108,12 @@ jobs:
             result=unchanged\ *) echo "Все источники проверены, обновлений нет." ;;
             *) exit 1 ;;
           esac
+      - name: Отметить недоступность старых источников
+        if: steps.refresh.outcome == 'failure'
+        run: echo "::warning::Сверка прежних источников не прошла. Для сайта сохранён проверенный снимок. Журнал обновляется отдельно."
       - name: Записать зашифрованное обновление
         id: commit
-        if: steps.refresh.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.mode == 'publish')
+        if: steps.refresh.outcome == 'success' && steps.refresh.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.mode == 'publish')
         run: |
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           cp "$RUNNER_TEMP/candidate/data.enc" "$RUNNER_TEMP/candidate/source-state.enc" .
@@ -135,7 +140,11 @@ jobs:
         env:
           MIA_TRACKER_PASSWORD: ${{ secrets.MIA_TRACKER_PASSWORD }}
           MIA_GOOGLE_CREDENTIALS: ${{ secrets.MIA_GOOGLE_CREDENTIALS }}
-        run: python scripts/journal.py
+        id: journal
+        run: |
+          python scripts/journal.py
+          echo "hash=$(sha256sum "$RUNNER_TEMP/pages/journal.enc" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          test -s "$RUNNER_TEMP/pages/journal.enc"
       - uses: actions/upload-pages-artifact@v3
         if: steps.pages.outputs.deploy == 'true'
         with:
@@ -164,6 +173,7 @@ jobs:
       - name: Сверить файлы на действующем сайте
         env:
           EXPECTED_DATA: ${{ needs.refresh.outputs.data_hash }}
+          EXPECTED_JOURNAL: ${{ needs.refresh.outputs.journal_hash }}
           EXPECTED_INDEX: ${{ needs.refresh.outputs.index_hash }}
         run: |
           for attempt in {1..12}; do
@@ -171,9 +181,11 @@ jobs:
             token="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$attempt"
             if curl --fail --silent --location --max-time 10 "$base/data.enc?v=$token" -o "$RUNNER_TEMP/live-data.enc" &&
                curl --fail --silent --location --max-time 10 "$base/?v=$token" -o "$RUNNER_TEMP/live-index.html" &&
+               curl --fail --silent --location --max-time 10 "$base/journal.enc?v=$token" -o "$RUNNER_TEMP/live-journal.enc" &&
+               printf '%s  %s\n' "$EXPECTED_JOURNAL" "$RUNNER_TEMP/live-journal.enc" | sha256sum --check --status &&
                printf '%s  %s\n' "$EXPECTED_DATA" "$RUNNER_TEMP/live-data.enc" | sha256sum --check --status &&
                printf '%s  %s\n' "$EXPECTED_INDEX" "$RUNNER_TEMP/live-index.html" | sha256sum --check --status; then
-              echo "Сайт отдал проверенную страницу и зашифрованный снимок."
+              echo "Сайт отдал проверенную страницу, журнал первички и зашифрованный снимок."
               exit 0
             fi
             sleep 5
