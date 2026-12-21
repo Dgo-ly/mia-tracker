@@ -178,32 +178,19 @@ input[type="search"] { min-width: 220px; }
 
   <div class="view" id="v-work" hidden>
     <section class="card">
-      <div class="card-h"><h2>Елизавета · контроль первички</h2>
-        <a id="journal" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1SUnjYC-Zq4cFwJQUlpJh3hD9eErxkoS7_da4VKlqMv8/edit#gid=21">Внести действия в журнал ↗</a>
-      </div>
-      <div style="padding:18px 20px;line-height:1.6">
-        Елизавета проверяет документы и запрашивает недостающее у директора или департамента. Один документ занимает одну строку.
-        <div id="work-source" role="status" class="sub">Проверяем доступность журнала…</div>
-        <details><summary style="cursor:pointer">Загрузить свежие данные вручную</summary>
-          Скопируйте с листа «Документы» столбцы A–M вместе с заголовками и вставьте ниже. Данные останутся в этой вкладке до перезагрузки.
-          <textarea id="work-paste" style="display:block;width:100%;margin-top:8px" aria-label="Строки журнала"></textarea>
-          <div id="work-error" role="alert"></div>
-        </details>
-      </div>
+      <div class="card-h"><h2>Елизавета · контроль первички</h2><a href="https://docs.google.com/spreadsheets/d/1Oq6AV99TJu9BT2U3UPSdipOsdtWTvSHyjYlAi41W5Os/edit#gid=0" target="_blank" rel="noopener">Контрагенты по клиникам ↗</a></div>
+      <div class="card-h"><span id="w-info" role="status">Загрузка…</span><select id="w-period" aria-label="Период сравнения"><option value="1">За день</option><option value="7">За неделю</option></select></div>
+      <div class="card-h sub">Сравниваем снимки общего реестра. Автор правок неизвестен. Закрытыми считаем статусы «Закрыто» и «Не требуется». Дубликаты имени объединены, спорные изменения пропущены.</div>
     </section>
-    <div id="work-results" hidden>
-      <div class="card-h"><label>Клиника <select id="work-org"></select></label>
-        <label>Действия с <input type="date" id="work-from"></label>
-        <label>по <input type="date" id="work-to"></label>
-      </div>
-      <section class="tiles" id="work-tiles"></section>
-      <section class="card" style="margin-top:24px">
-        <div class="card-h"><h2 id="work-title"></h2>
-          <select aria-label="Состояние документа" id="work-filter"><option value="">Все открытые</option><option>Просрочено</option><option>Нужен запрос</option><option>Без срока</option><option>Ждём ответ</option><option>На проверке</option><option>К проверке</option><option>Закрыто</option></select>
-        </div>
-        <div class="scroll"><table id="work-list"></table></div>
-      </section>
-    </div>
+    <section class="tiles" id="w-kpi"></section>
+    <section class="card"><div class="card-h"><h2>Прогресс по клиникам</h2><span class="sub">Контрагент может работать с несколькими клиниками</span></div><div class="scroll"><table id="w-clinics"></table></div></section>
+    <section class="card"><div class="card-h"><h2>Что изменилось</h2><span id="w-since" class="sub"></span></div><div class="scroll"><table id="w-diff"></table></div></section>
+    <section class="card"><div class="card-h"><h2>Контрагенты</h2>
+      <select id="w-org" aria-label="Клиника"></select>
+      <select id="w-state" aria-label="Статус"><option value="">Все статусы</option><option>Без ответственного</option><option>Без статуса</option><option>К проверке</option><option>Нужно запросить</option><option>Запрошено</option><option>Напомнили</option><option>Получено</option><option>На исправлении</option><option>Закрыто</option><option>Не требуется</option></select>
+      <input id="w-search" type="search" placeholder="Поиск контрагента" aria-label="Поиск контрагента"></div>
+      <div class="scroll" style="max-height:520px"><table id="w-list"></table></div>
+    </section>
   </div>
   <div class="view" id="v-summary">
     <a href="#work">Первичка · работа Елизаветы →</a>
@@ -529,62 +516,69 @@ input[type="search"] { min-width: 220px; }
     else if (view !== "work" && view !== "legenda" && view !== "buh") renderClinic();
   }
 
-  let journalRows = [], manual = false;
-  function workDate(value) {
-    if (!value) return "";
-    const iso = value.trim().replace(/^(\d{2})\.(\d{2})\.(\d{4})$/, "$3-$2-$1");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || isNaN(Date.parse(iso)) ||
-        new Date(iso).toISOString().slice(0,10) !== iso) throw Error("Проверьте даты в журнале.");
-    return iso;
-  }
-  function showWork(rows, source) {
-    if (!rows.length || rows[0][0] !== "Клиника" || rows[0][11] !== "Закрыто")
-      throw Error("Вставьте строки с заголовками листа «Документы».");
-    const dates = [3,6,7,8,9,10,11];
-    journalRows = rows.slice(1).filter(r=>r.some(Boolean)).map(r=>{
-      if (!r[0] || !r[1] || !r[2]) throw Error("Укажите клинику, контрагента и документ в каждой строке.");
-      return Array.from({length:13},(_,i)=>dates.includes(i)?workDate(r[i]):r[i]||"");
-    });
-    $("work-org").innerHTML = '<option value="">Вся сеть</option>' +
-      [...new Set(journalRows.map(r=>r[0]))].sort().map(n=>'<option>'+esc(n)+'</option>').join("");
-    $("work-source").textContent = source + " · документов в журнале " + journalRows.length;
-    $("work-results").hidden = false;
-    renderWork();
-  }
-  function renderWork() {
-    const org = $("work-org").value, from = $("work-from").value, to = $("work-to").value;
-    const rows = journalRows.filter(r=>!org || r[0]===org);
-    const count = i=>rows.filter(r=>r[i] && r[i]>=from && (!to || r[i]<=to)).length;
-    const today = new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Moscow"});
-    function status(r) {
-      if (r[11]) return "Закрыто";
-      if (r[10]) return "На проверке";
-      if (!r[6]) return r[3]?"Нужен запрос":"К проверке";
-      return !r[9]?"Без срока":r[9]<today?"Просрочено":"Ждём ответ";
+  function groupWork(rows) {
+    const groups = new Map();
+    for(const row of rows) {
+      if(!groups.has(row[0])) groups.set(row[0],[]);
+      groups.get(row[0]).push(row);
     }
-    const late = rows.filter(r=>status(r)==="Просрочено");
-    $("work-tiles").innerHTML = [["Проверено",count(3)],["Запросы",count(6)],["Напоминания",count(7)+count(8)],["Получено",count(10)],["Закрыто",count(11)]]
-      .map(([k,v])=>tile(k,v,"за выбранный период")).join("") +
-      tile("Ответ просрочен",late.length,"на сегодня по журналу");
-    const filter = $("work-filter").value;
-    const list = rows.filter(r=>filter?status(r)===filter:!r[11]).sort((a,b)=>
-      Number(status(b)==="Просрочено")-Number(status(a)==="Просрочено") || (a[9]||"z").localeCompare(b[9]||"z"));
-    $("work-title").textContent = (filter||"Открыто")+" · "+list.length+" на дату просмотра";
-    const date = s=>s.split("-").reverse().join(".");
-    $("work-list").innerHTML = "<thead><tr>"+["Статус","Клиника","Контрагент","Документ","Кому","Запрос","Напоминание","Срок","Получено","Закрыто","Комментарий"].map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+
-      list.map(r=>"<tr>"+[status(r),r[0],r[1],r[2],[r[4],r[5]].filter(Boolean).join(" · "),date(r[6]),date(r[8]||r[7]),date(r[9]),date(r[10]),date(r[11]),r[12]].map(x=>"<td>"+esc(x||"—")+"</td>").join("")+"</tr>").join("")+"</tbody>";
+    return groups;
   }
-  function initWork(pass) {
-    ["work-org","work-from","work-to","work-filter"].forEach(id=>$(id).onchange=renderWork);
-    $("work-paste").oninput=function(){
-      try {
-        showWork(this.value.trimEnd().split(/\r?\n/).map(s=>s.split("\t")), "Ручная загрузка");
-        manual=true; this.value=""; $("work-error").textContent="";
-      } catch(e) { $("work-error").textContent=e.message; }
-    };
-    fetch("journal.enc",{cache:"no-store"}).then(r=>r.json()).then(enc=>decrypt(enc,pass))
-      .then(data=>{if(!manual) showWork(data.rows,"Журнал обновлён "+data.time+" МСК");})
-      .catch(()=>{if(!manual) $("work-source").textContent="Снимок недоступен. Откройте сводку в журнале или вставьте строки вручную.";});
+  function workChanges(prev, curr, names) {
+    const changes=[];
+    const fields=["","Клиники","ЭДО / Контур","СБИС","Ответственный","Статья","Комментарий",...names.map(n=>"Статус · "+n),"Дата запроса","Кому","Дата получения"];
+    const value=(r,i)=>i===1?r[i].map(k=>names[k]).join(", "):r[i];
+    for(const name of new Set([...curr.keys(),...prev.keys()])) {
+      const a=prev.get(name)||[], b=curr.get(name)||[];
+      if(!a.length || !b.length) changes.push([name,"Реестр",a.length?"В реестре":"—",b.length?"Добавлен":"Убран"]);
+      else if(a.length===1 && b.length===1) fields.forEach((f,i)=>{
+        if(i && value(a[0],i)!==value(b[0],i)) changes.push([name,f,value(a[0],i),value(b[0],i)]);
+      });
+    }
+    return changes;
+  }
+  function workTable(id,headers,rows,html=false) {
+    $(id).innerHTML="<thead><tr>"+headers.map(x=>"<th>"+esc(x)+"</th>").join("")+"</tr></thead><tbody>"+
+      rows.map(row=>"<tr>"+row.map(x=>"<td>"+(html?x:esc(x===""?"—":x))+"</td>").join("")+"</tr>").join("")+"</tbody>";
+  }
+  function renderWork(data) {
+    const dates=Object.keys(data.days).sort(), day=dates.at(-1), names=data.clinics;
+    if(!day) throw Error();
+    const rows=data.days[day], groups=groupWork(rows);
+    const target=new Date(Date.parse(day)-Number($("w-period").value)*86400000).toISOString().slice(0,10);
+    const diff=data.days[target]?workChanges(groupWork(data.days[target]),groups,names):null;
+    const updated=diff?new Set(diff.filter(r=>r[3]!=="Убран").map(r=>r[0])).size:"—";
+    const count=(g,test)=>[...g.values()].filter(rs=>rs.every(test)).length;
+    const closed=(r,k)=>["Закрыто","Не требуется"].includes(r[7+k]);
+    const done=count(groups,r=>r[1].every(k=>closed(r,k)));
+    const pct=(n,total)=>total?Math.round(100*n/total)+"%":"—";
+    $("w-info").textContent="Снимок "+data.time+" МСК"+(data.enabled?"":" · Столбцы статусов ещё не подключены");
+    $("w-kpi").innerHTML=[["Контрагенты",groups.size,"уникальных названий"],["Изменились",updated,"за выбранный период"],["Есть ответственный",count(groups,r=>r[4]),"по реестру"],["ЭДО / Контур",count(groups,r=>r[2]),"поле заполнено"],["СБИС",count(groups,r=>r[3]),"поле заполнено"],["Осталось",data.enabled?groups.size-done:"—","по всем клиникам"],["Завершено",data.enabled?pct(done,groups.size):"—","по всем клиникам"]].map(x=>tile(...x)).join("");
+    workTable("w-clinics",["Клиника","Всего","Ответственный","Запрошено / напомнили","Получено","Закрыто / не требуется","Прогресс"],names.map((n,k)=>{
+      const g=groupWork(rows.filter(r=>r[1].includes(k))), c=count(g,r=>closed(r,k)), p=pct(c,g.size);
+      return [esc(n),g.size,count(g,r=>r[4]),...(data.enabled?[count(g,r=>["Запрошено","Напомнили"].includes(r[7+k])),count(g,r=>r[7+k]==="Получено"),c,
+        '<progress style="accent-color:#138978;width:85px" max="'+(g.size||1)+'" value="'+c+'"></progress> '+p]:["—","—","—","—"])];
+    }),true);
+    $("w-since").textContent=diff?"С "+target+" по "+day+" · изменений "+diff.length:"Нет снимка за "+target+" для сравнения";
+    workTable("w-diff",["Контрагент","Поле","Было","Стало"],diff||[]);
+    function list(){
+      const org=$("w-org").value, filter=$("w-state").value, q=$("w-search").value.toLowerCase();
+      const items=rows.filter(r=>r[0].toLowerCase().includes(q)).flatMap(r=>r[1].filter(k=>
+        (!org||org===names[k])&&(!filter||(filter==="Без ответственного"?!r[4]:filter===(r[7+k]||"Без статуса")))
+      ).map(k=>[r[0],names[k],r[7+k],r[4],r[2],r[3],r[6],...r.slice(12)]));
+      workTable("w-list",["Контрагент","Клиника","Статус","Ответственный","ЭДО","СБИС","Комментарий","Запрос","Кому","Получено"],items);
+    }
+    ["w-org","w-state","w-search"].forEach(id=>$(id).oninput=list);
+    list();
+  }
+  async function initWork(pass) {
+    try {
+      const response=await fetch("primary.enc",{cache:"no-store"});
+      const data=await decrypt(await response.json(),pass);
+      $("w-org").innerHTML='<option value="">Все клиники</option>'+data.clinics.map(n=>"<option>"+esc(n)+"</option>").join("");
+      $("w-period").onchange=()=>renderWork(data);
+      renderWork(data);
+    } catch(e) { $("w-info").textContent="Нет доступного снимка. Проверьте доступ сервисного аккаунта к листу «Лист1»."; }
   }
   function init(data) {
     D = data;

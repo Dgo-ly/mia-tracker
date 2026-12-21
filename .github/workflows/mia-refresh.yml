@@ -42,10 +42,10 @@ jobs:
       contents: write
     outputs:
       deploy: ${{ steps.pages.outputs.deploy }}
-      journal_hash: ${{ steps.journal.outputs.hash }}
+      primary_hash: ${{ steps.primary.outputs.hash }}
       data_hash: ${{ steps.pages.outputs.data_hash }}
       index_hash: ${{ steps.pages.outputs.index_hash }}
-      revision: ${{ steps.pages.outputs.revision }}
+      revision: ${{ steps.primary.outputs.revision }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -135,16 +135,25 @@ jobs:
             echo "index_hash=$(sha256sum index.html | cut -d' ' -f1)"
             echo "revision=$(git rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
-      - name: Зашифровать журнал первички для сайта
+      - name: Зашифровать реестр первички для сайта
         if: steps.pages.outputs.deploy == 'true'
         env:
           MIA_TRACKER_PASSWORD: ${{ secrets.MIA_TRACKER_PASSWORD }}
           MIA_GOOGLE_CREDENTIALS: ${{ secrets.MIA_GOOGLE_CREDENTIALS }}
-        id: journal
+        id: primary
         run: |
-          python scripts/journal.py
-          echo "hash=$(sha256sum "$RUNNER_TEMP/pages/journal.enc" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          test -s "$RUNNER_TEMP/pages/journal.enc"
+          python scripts/primary.py
+          if test -f primary.enc; then
+            cp primary.enc "$RUNNER_TEMP/pages/"
+            git add -- primary.enc
+            if ! git diff --cached --quiet -- primary.enc; then
+              git -c user.name='mia-tracker[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Снимок реестра первички' -- primary.enc
+              git push origin HEAD:refs/heads/main
+            fi
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "hash=$(sha256sum "$RUNNER_TEMP/pages/primary.enc" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          test -s "$RUNNER_TEMP/pages/primary.enc"
       - uses: actions/upload-pages-artifact@v3
         if: steps.pages.outputs.deploy == 'true'
         with:
@@ -173,7 +182,7 @@ jobs:
       - name: Сверить файлы на действующем сайте
         env:
           EXPECTED_DATA: ${{ needs.refresh.outputs.data_hash }}
-          EXPECTED_JOURNAL: ${{ needs.refresh.outputs.journal_hash }}
+          EXPECTED_PRIMARY: ${{ needs.refresh.outputs.primary_hash }}
           EXPECTED_INDEX: ${{ needs.refresh.outputs.index_hash }}
         run: |
           for attempt in {1..12}; do
@@ -181,11 +190,11 @@ jobs:
             token="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-$attempt"
             if curl --fail --silent --location --max-time 10 "$base/data.enc?v=$token" -o "$RUNNER_TEMP/live-data.enc" &&
                curl --fail --silent --location --max-time 10 "$base/?v=$token" -o "$RUNNER_TEMP/live-index.html" &&
-               curl --fail --silent --location --max-time 10 "$base/journal.enc?v=$token" -o "$RUNNER_TEMP/live-journal.enc" &&
-               printf '%s  %s\n' "$EXPECTED_JOURNAL" "$RUNNER_TEMP/live-journal.enc" | sha256sum --check --status &&
+               curl --fail --silent --location --max-time 10 "$base/primary.enc?v=$token" -o "$RUNNER_TEMP/live-primary.enc" &&
+               printf '%s  %s\n' "$EXPECTED_PRIMARY" "$RUNNER_TEMP/live-primary.enc" | sha256sum --check --status &&
                printf '%s  %s\n' "$EXPECTED_DATA" "$RUNNER_TEMP/live-data.enc" | sha256sum --check --status &&
                printf '%s  %s\n' "$EXPECTED_INDEX" "$RUNNER_TEMP/live-index.html" | sha256sum --check --status; then
-              echo "Сайт отдал проверенную страницу, журнал первички и зашифрованный снимок."
+              echo "Сайт отдал проверенную страницу, реестр первички и зашифрованный снимок."
               exit 0
             fi
             sleep 5
