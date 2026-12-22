@@ -235,18 +235,18 @@ input[type="search"] { min-width: 220px; }
     <section class="card" id="requests">
       <div class="card-h"><h2>У кого запросить документы</h2><span class="sub" id="rq-date"></span></div>
       <div class="guide">
-        <p>Проверьте наличие документов по остатку «Нам должны» и запросите недостающее. Сумма 1С может включать аванс. Если адресат неизвестен, уточните его у директора клиники или профильного отдела.</p>
+        <p>Проверьте наличие документов по остатку «Нам должны» и запросите недостающее. Сумма 1С может включать аванс. Если ответственный не указан, обратитесь к директору соответствующей клиники. Для «Стоматолог Л. А.» перед запросом уточните город.</p>
       </div>
       <div class="scroll"><table id="rq-summary"></table></div>
       <div class="card-h rq-filters">
         <select id="rq-org" aria-label="Клиника для запроса"></select>
-        <select id="rq-kind" aria-label="Что проверить"><option value="">Все позиции</option><option value="ready">Адресат указан</option><option value="owner">Уточнить адресата</option><option value="match">Сверить контрагента</option><option value="basis">Проверить основание</option></select>
+        <select id="rq-kind" aria-label="Что проверить"><option value="">Все позиции</option><option value="ready">Адресат указан</option><option value="director">К директору клиники</option><option value="owner">Уточнить адресата</option><option value="match">Сверить контрагента</option><option value="basis">Проверить основание</option></select>
         <select id="rq-person" aria-label="Ответственный"></select>
         <input id="rq-find" aria-label="Поиск по списку запросов" type="search" placeholder="Поставщик, отдел или почта">
         <button id="rq-reset" type="button">Сбросить</button>
       </div>
       <details class="guide" id="rq-by-person"><summary>Суммы по адресатам</summary>
-        <p class="sub">Только строки с однозначным совпадением и указанным адресатом без пометок о дополнительной проверке. Нажмите на адресата, чтобы открыть его список.</p>
+        <p class="sub">Суммы включают позиции для предварительной сверки. Нажмите на адресата, чтобы открыть его список.</p>
         <div class="scroll" style="max-height:320px"><table id="rq-owners"></table></div>
       </details>
       <div class="card-h"><b id="rq-total" role="status"></b><span class="sub">Сначала крупные суммы</span></div>
@@ -257,7 +257,7 @@ input[type="search"] { min-width: 220px; }
     <section class="card"><div class="card-h"><h2>Что изменилось</h2><span id="w-since" class="sub"></span></div><div class="scroll"><table id="w-diff"></table></div></section>
     <section class="card"><div class="card-h"><h2>Контрагенты</h2>
       <select id="w-org" aria-label="Клиника"></select>
-      <select id="w-state" aria-label="Заполнение реестра"><option value="">Все контрагенты</option><option>Без ответственного</option><option>Без комментария</option></select>
+      <select id="w-state" aria-label="Заполнение реестра"><option value="">Все контрагенты</option><option>Без ответственного в реестре</option><option>Без комментария</option></select>
       <input id="w-search" type="search" placeholder="Поиск контрагента" aria-label="Поиск контрагента"></div>
       <div class="scroll" style="max-height:520px"><table id="w-list"></table></div>
     </section>
@@ -305,7 +305,7 @@ input[type="search"] { min-width: 220px; }
       <div class="card-h"><h2>Бух по первичке</h2><a href="#work">Открыть показатели</a></div>
       <div class="guide">
         <p>Бухгалтер проверяет документы и запрашивает недостающее у ответственных сотрудников. Трекер читает столбцы A–L листа «Лист1» в таблице «Контрагенты по клиникам».</p>
-        <p><b>Запросы документов.</b> В список попадают положительные остатки «Нам должны». Сопоставляем имя поставщика с реестром в рамках той же клиники. Регистр букв, ё/е и лишние пробелы не учитываем. Совпадения по части названия требуют проверки. Данные в столбце «Ответственный» могут относиться к отделу или сотруднику. Проверяйте адрес и наличие документа перед отправкой.</p>
+        <p><b>Запросы документов.</b> В список попадают положительные остатки «Нам должны». Сопоставляем имя поставщика с реестром в рамках той же клиники. Регистр букв, ё/е и лишние пробелы не учитываем. Совпадения по части названия требуют проверки. При пустом поле или отсутствии точного совпадения трекер показывает директора клиники. В показателях заполнения реестра такие назначения не учитываются. Проверяйте адрес и наличие документа перед отправкой.</p>
         <p><b>Изменились.</b> Сравниваем реестр со снимком за день или неделю до последнего обновления. Прочерк означает, что снимка для сравнения нет. Изменения могут вносить разные сотрудники.</p>
         <p><b>Есть ответственный, %.</b> Доля контрагентов, для которых заполнено поле «Ответственный». Один и тот же контрагент учитывается в каждой своей клинике, а по сети одинаковые названия считаются один раз.</p>
         <p><b>ЭДО и СБИС.</b> Считаем заполненные поля, включая ответ «нет». По этим показателям нельзя определить, получены ли документы.</p>
@@ -336,6 +336,9 @@ input[type="search"] { min-width: 220px; }
   const short=n=>(n/1e8).toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+" млн ₽";
   const label=o=>o.org==="СТОМАТОЛОГ Л. А."?"Стоматолог Л. А. (Москва + Краснодар)":o.org;
   const links={sever:"АМИ КЛИНИК СЕВЕР",loft:"ЛОФТДЕНТ",krd:"СТОМАТОЛОГ Л. А.",msk:"СТОМАТОЛОГ Л. А.",vas:"МИА ВАСИЛЕОСТРОВСКИЙ",lig:"МИА ЛИГОВСКИЙ"};
+  const directorFor=k=>["Директор «Стоматолог Л. А.»","Директор «АМИ Клиник Север»","Директор «МИА Лиговский»","Директор «МИА Василеостровский»","Директор «Лофтдент»"][k]||"Директор клиники";
+  const missingOwner=v=>!v?.trim()||/^(?:вообще нет|нет|[-—?]+)$/i.test(v.trim());
+  const isDirector=v=>/^директор(?: клиники)?$/i.test(v?.trim()||"");
   const tile=(k,v,d,cls="")=>'<div class="tile '+cls+'"><span class="k">'+k+'</span><span class="v">'+v+'</span><span class="d">'+d+'</span></div>';
   function route(){
     const hash=location.hash.slice(1);
@@ -396,7 +399,10 @@ input[type="search"] { min-width: 220px; }
         const prefix=key.split("_")[0].trim();
         const possible=exact.length?exact:pool.filter(r=>prefix!==key && norm(r[0])===prefix);
         const r=possible.length===1?possible[0]:null;
-        const owner=r?.[4]?.trim()||"";
+        const sourceOwner=r?.[4]?.trim()||"";
+        const fallback=exact.length!==1||missingOwner(sourceOwner);
+        const director=fallback||isDirector(sourceOwner);
+        const owner=director?directorFor(k):sourceOwner;
         const flags=[];
         let reason="";
         if(exact.length!==1){
@@ -407,8 +413,11 @@ input[type="search"] { min-width: 220px; }
         if(unclear)flags.push("owner");
         const note=[name,r?.[5],r?.[6]].join(" ");
         if(/обеспечит|аванс|депозит|залог|списа[тн]|ликвид|не работаем|переплат|возврат|гарантийн|за[её]м/i.test(note))flags.push("basis");
+        if(director&&k===0)flags.push("city");
         if(!flags.length)flags.push("ready");
-        rows.push({org:label(o),name,p,owner,flags,reason,article:r?.[5],comment:r?.[6],edo:r?.[2],sbis:r?.[3]});
+        if(director)flags.push("director");
+        if(fallback&&sourceOwner&&!missingOwner(sourceOwner))reason+=" · В реестре возможного совпадения: "+sourceOwner;
+        rows.push({org:label(o),name,p,owner,fallback,flags,reason,article:r?.[5],comment:r?.[6],edo:r?.[2],sbis:r?.[3]});
       }
     }
     return rows.sort((a,b)=>b.p-a.p);
@@ -420,22 +429,22 @@ input[type="search"] { min-width: 220px; }
     const names=D.orgs.map(label);
     org.innerHTML=opts(names,"Все клиники");
     $("rq-date").textContent="1С на "+D.date+" · реестр "+data.time+" МСК";
-    workTable("rq-summary",["Клиника","Строки 1С","Нам должны","Адресат указан","Уточнить данные"],[...names,""].map((n,i)=>{
+    workTable("rq-summary",["Клиника","Строки 1С","Нам должны","Из них к директору","Без оговорок","Уточнить данные"],[...names,""].map((n,i)=>{
       const rows=all.filter(r=>!n||r.org===n), ready=sum(rows.filter(r=>r.flags.includes("ready")));
-      return ['<button type="button" data-index="'+i+'">'+esc(n||"Вся сеть")+'</button>',rows.length,money(sum(rows)),money(ready),money(sum(rows)-ready)];
+      return ['<button type="button" data-index="'+i+'">'+esc(n||"Вся сеть")+'</button>',rows.length,money(sum(rows)),money(sum(rows.filter(r=>r.flags.includes("director")))),money(ready),money(sum(rows)-ready)];
     }),true);
-    const captions={ready:"Адресат указан",owner:"Уточнить адресата",match:"Сверить контрагента",basis:"Проверить основание"};
+    const captions={city:"Уточнить город · Москва или Краснодар",director:"К директору клиники",ready:"Адресат указан",owner:"Уточнить адресата",match:"Сверить контрагента",basis:"Проверить основание"};
     function render(rebuild){
       const q=find.value.toLowerCase().trim();
       const base=all.filter(r=>(!org.value||org.value===r.org)&&(!kind.value||r.flags.includes(kind.value)));
       if(rebuild){
         const groups=new Map();
-        for(const r of base)if(r.owner&&!r.flags.includes("match"))groups.set(r.owner,(groups.get(r.owner)||0)+r.p);
+        for(const r of base)if(r.owner)groups.set(r.owner,(groups.get(r.owner)||0)+r.p);
         person.innerHTML='<option value="">Все ответственные</option>'+[...groups].sort((a,b)=>b[1]-a[1]).map(([x,p])=>'<option value="'+esc(x)+'">'+esc(x)+' · '+money(p)+'</option>').join("");
       }
-      const list=base.filter(r=>(!person.value||(!r.flags.includes("match")&&r.owner===person.value))&&[r.name,r.owner,r.article,r.comment].join(" ").toLowerCase().includes(q));
+      const list=base.filter(r=>(!person.value||r.owner===person.value)&&[r.name,r.owner,r.article,r.comment].join(" ").toLowerCase().includes(q));
       const ready=new Map();
-      for(const row of list)if(row.flags.includes("ready")){
+      for(const row of list){
         const v=ready.get(row.owner)||[0,0];v[0]++;v[1]+=row.p;ready.set(row.owner,v);
       }
       $("rq-by-person").hidden=!ready.size;
@@ -445,14 +454,14 @@ input[type="search"] { min-width: 220px; }
       $("rq-owners").onclick=e=>{
         const btn=e.target.closest("button");if(!btn)return;
         const chosen=addresses[+btn.dataset.i][0];
-        kind.value="ready";render(true);person.value=chosen;render(false);
+        person.value=chosen;render(false);
         $("rq-by-person").open=false;
       };
       $("rq-total").textContent="Строк по фильтру · "+list.length+"  /  "+money(sum(list));
       workTable("rq-rows",["Контрагент 1С","Нам должны","У кого запросить","Действие","Статья и комментарий","ЭДО / СБИС"],list.map(r=>[
         '<b>'+esc(r.name)+'</b><div class="sub">'+esc(r.org)+'</div>',money(r.p),
-        (r.flags.includes("match")&&r.owner?"Возможно · ":"")+esc(r.owner||"Уточнить у клиники"),
-        r.flags.map(f=>'<div class="sub">'+captions[f]+'</div>').join("")+esc(r.reason),
+        esc(r.owner)+(r.fallback?'<div class="sub">Назначен в трекере</div>':""),
+        r.flags.filter(f=>f!=="director").map(f=>'<div class="sub">'+captions[f]+'</div>').join("")+esc(r.reason),
         esc([r.article,r.comment].filter(Boolean).join(" · ")||"—"),esc((r.edo||"—")+" / "+(r.sbis||"—"))
       ]),true);
       $("rq-rows").parentElement.scrollTop=0;
@@ -551,9 +560,9 @@ input[type="search"] { min-width: 220px; }
     function list(){
       const org=$("w-org").value, filter=$("w-state").value, q=$("w-search").value.toLowerCase();
       const items=rows.filter(r=>r[0].toLowerCase().includes(q)).flatMap(r=>r[1].filter(k=>
-        (!org||org===names[k])&&(!filter||(filter==="Без ответственного"?!r[4]:!r[6]))
-      ).map(k=>[r[0],names[k],r[4],r[2],r[3],r[5],r[6]]));
-      workTable("w-list",["Контрагент","Клиника","Ответственный","ЭДО","СБИС","Статья","Комментарий"],items);
+        (!org||org===names[k])&&(!filter||(filter==="Без ответственного в реестре"?missingOwner(r[4]):!r[6]))
+      ).map(k=>[r[0],names[k],missingOwner(r[4])||isDirector(r[4])?directorFor(k)+(k===0?" · уточнить город":""):r[4],r[2],r[3],r[5],r[6]]));
+      workTable("w-list",["Контрагент","Клиника","У кого запросить","ЭДО","СБИС","Статья","Комментарий"],items);
     }
     ["w-org","w-state","w-search"].forEach(id=>$(id).oninput=list);
     list();
