@@ -158,6 +158,7 @@ input[type="search"] { min-width: 220px; }
 #v-work summary{color:var(--accent);font-weight:600;cursor:pointer}
 #v-work select,#v-work input{max-width:100%}
 #v-work a{color:var(--accent);font-size:14px}
+.guide{padding:16px 22px;display:grid;gap:12px;line-height:1.55}.guide p{margin:0;max-width:95ch}.guide summary{cursor:pointer}.guide a,.guide summary,#v-legend a,.back-link{color:var(--accent)}
 #w-info{color:var(--muted);font-size:14px}
 #w-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
 #w-kpi .tile:last-child{grid-column:span 2;background:var(--accent);color:white}
@@ -231,6 +232,7 @@ input[type="search"] { min-width: 220px; }
   </div>
 
   <div class="view" id="v-clinic" hidden>
+    <a class="back-link" href="#svodka">← К сводке по сети</a>
     <div class="clin-head"><h2 id="c-title" style="font-size:22px"></h2><span class="sub" id="c-meta"></span></div>
     <section class="tiles" id="c-tiles" aria-label="Итоги по клинике"></section>
     <section class="card" aria-labelledby="h-cchg">
@@ -281,18 +283,28 @@ input[type="search"] { min-width: 220px; }
   </div>
 
   <div class="view" id="v-legend" hidden>
-    <section class="notes" aria-label="Как читать трекер">
-      <h2 style="color:var(--ink)">Как читать трекер</h2>
-      <div><b>Не закрыто</b> — сколько оплачено поставщику без закрывающих документов по последнему срезу в таблице клиники.</div>
-      <div><b>Требует внимания</b> — суммы без комментария, с проблемой или с комментарием, который устарел, потому что сумма выросла.</div>
-      <div><b>Закрыто по статусам</b> — закрыто, подписано в ЭДО, загружено в бухгалтерию, переплата, аванс или сверка с закрывающими.</div>
-      <div><b>Суммы</b> «не закрыто» и «долг» берутся из ежемесячного отчёта бухгалтерии 1С «Расчёты с поставщиками». Статусы и комментарии — из таблиц директоров. Поставщик, которого нет в 1С, получает статус «Закрыто по 1С»; поставщик, которого нет у директора, — «Нет в таблице директора».</div>
-      <div>Если в свежем срезе у поставщика нет комментария, показан комментарий из прошлого среза, и под ним указано, откуда он взят.</div>
-      <div>Трекер обновляется автоматически каждый день около 19:00 по Москве. Правки, внесённые в таблицы позже, появятся на следующий день.</div>
-      <div id="srcs"></div>
+    <section class="card">
+      <div class="card-h"><h2>Бух по первичке</h2><a href="#work">Открыть показатели</a></div>
+      <div class="guide">
+        <p>Бухгалтер проверяет документы и запрашивает недостающее у директора клиники или ответственного департамента. Трекер читает столбцы A–L листа «Лист1» в таблице «Контрагенты по клиникам».</p>
+        <p><b>Изменились.</b> Сравниваем реестр со снимком за день или неделю до последнего обновления. Прочерк означает, что снимка для сравнения нет. Изменения могут вносить разные сотрудники.</p>
+        <p><b>Есть ответственный, %.</b> Доля контрагентов, для которых заполнено поле «Ответственный». Один и тот же контрагент учитывается в каждой своей клинике, а по сети одинаковые названия считаются один раз.</p>
+        <p><b>ЭДО и СБИС.</b> Считаем заполненные поля, включая ответ «нет». По этим показателям нельзя определить, получены ли документы.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2>Сводка и бухгалтерия 1С</h2><a href="#svodka">Открыть сводку</a></div>
+      <div class="guide">
+        <p>Нажмите на название клиники в сводке, чтобы увидеть поставщиков, суммы и комментарии.</p>
+        <p><b>Не закрыто.</b> Оплата поставщикам без закрывающих документов. Если указана дата 1С, суммы взяты из отчёта «Расчёты с поставщиками» на эту дату. В остальных случаях источник указан под названием клиники.</p>
+        <p><b>Требует внимания.</b> Нет комментария, отмечена проблема или сумма выросла после последнего комментария.</p>
+        <p><b>Закрыто по статусам.</b> В эту группу входят в том числе авансы и переплаты. Остаток по 1С меняется при загрузке новой сверки.</p>
+        <details><summary>Источники комментариев по клиникам</summary><p id="srcs"></p></details>
+        <p class="sub">Ежедневная проверка запланирована на 19:00 МСК. Даты снимков реестра и бухгалтерских данных могут различаться.</p>
+      </div>
     </section>
     <section class="card" aria-labelledby="h-leg">
-      <div class="card-h"><h2 id="h-leg">Статусы</h2></div>
+      <div class="card-h"><h2 id="h-leg">Статусы поставщиков в сводке</h2></div>
       <div class="scroll"><table id="legend"></table></div>
     </section>
   </div>
@@ -335,18 +347,14 @@ input[type="search"] { min-width: 220px; }
   function renderTabs() {
     var html = '<a href="#svodka" data-v="svodka">Сводка</a>';
     html += '<a href="#work" data-v="work">Бух по первичке</a>';
-    D.clinics.forEach(function (c) {
-      var code = CODES[c.sheet] || c.sheet, share = c.totals.unclosed ? c.totals.attention / c.totals.unclosed : 0;
-      html += '<a href="#' + code + '" data-v="' + code + '">' + esc(SHORT[code] || c.title) + '<span class="tb' + (share >= 0.05 ? " bad" : "") + '" title="Требует внимания">' + mln(c.totals.attention).replace(" ₽", "") + "</span></a>";
-    });
     if (D.acc && D.acc.length) html += '<a href="#buh" data-v="buh">Бухгалтерия 1С</a>';
-    html += '<a href="#legenda" data-v="legenda">Легенда</a>';
+    html += '<a href="#legenda" data-v="legenda">Как читать трекер</a>';
     $("tabs").innerHTML = html;
   }
   function route() {
     var h = (location.hash || "").replace("#", "");
     view = h && (h === "work" || h === "svodka" || h === "legenda" || (h === "buh" && D.acc) || clinicBy(h)) ? h : "svodka";
-    Array.prototype.forEach.call($("tabs").querySelectorAll("a"), function (a) { if (a.getAttribute("data-v") === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    Array.prototype.forEach.call($("tabs").querySelectorAll("a"), function (a) { if (a.getAttribute("data-v") === (clinicBy(view) ? "svodka" : view)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("v-summary").hidden = view !== "svodka"; $("v-legend").hidden = view !== "legenda"; $("v-buh").hidden = view !== "buh";
     $("v-work").hidden = view !== "work";
     $("v-clinic").hidden = view === "work" || view === "svodka" || view === "legenda" || view === "buh";
@@ -520,7 +528,7 @@ input[type="search"] { min-width: 220px; }
 
   /* ---------- legend ---------- */
   function renderLegend() {
-    $("srcs").innerHTML = "<b>Таблицы директоров:</b> " + D.clinics.map(function (c) { return '<a href="' + esc(c.url) + '">' + esc(c.title) + "</a> (" + esc(c.cut_tabs) + ")"; }).join(" · ");
+    $("srcs").innerHTML = D.clinics.map(function (c) { return '<a href="' + esc(c.url) + '">' + esc(c.title) + "</a> (" + esc(c.cut_tabs) + ")"; }).join(" · ");
     $("legend").innerHTML = "<thead><tr><th>Статус</th><th>Группа</th></tr></thead><tbody>" + D.statuses.map(function (s) {
       var g = D.attn.indexOf(s[0]) >= 0 ? "<span class='chip grade-bad'>Требует внимания</span>" : D.closed.indexOf(s[0]) >= 0 ? "<span class='chip grade-ok'>Закрыто</span>" : s[0] === "Долг перед поставщиком" ? "<span class='sub'>долг клиники, не входит в «не закрыто»</span>" : "<span class='chip grade-warn'>В работе</span>";
       return "<tr><td>" + pill(s[0]) + "</td><td>" + g + "</td></tr>";
