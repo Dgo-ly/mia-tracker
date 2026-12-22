@@ -44,17 +44,15 @@ jobs:
               return dict(period=digest(date), totals=digest(totals), balances=digest(sorted(merged.values())), suppliers=digest(merged))
           import os
           from tracker import decrypt,load
-          from validate_data import validate
+          from accounting import verify
           data=decrypt(load("data.enc"),os.environ["MIA_TRACKER_PASSWORD"].encode())
-          assert validate(data)["ok"]
+          verify(data)
           expected=json.loads(os.environ["EXPECTED"])
-          assert set(expected)=={digest(o["org"]) for o in data["acc"]}, "Entity mismatch"
-          clinics={c["sheet"]:c for c in data["clinics"]}
+          assert set(expected)=={digest(o["org"]) for o in data["orgs"]}, "Entity mismatch"
           ok=True
-          for o in data["acc"]:
+          for o in data["orgs"]:
               key=digest(o["org"])
-              rows=[(r["n"],*amounts(r["p"],r["d"])) for s in o["sheets"] for r in clinics[s]["rows"]]
-              result=summary(rows,amounts(o["total_1c"],o["debt_1c"]),o["date"])
+              result=summary(o["rows"],[o["p"],o["d"]],data["date"])
               errors=[k for k in result if result[k]!=expected[key][k]]
               print("CHECK",list(expected).index(key),",".join(errors) or "OK")
               ok=ok and not errors

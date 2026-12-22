@@ -10,7 +10,6 @@ on:
       - "requirements.txt"
       - "index.html"
       - "data.enc"
-      - "source-state.enc"
       - "robots.txt"
       - ".nojekyll"
   schedule:
@@ -64,67 +63,16 @@ jobs:
           PYTHONPATH=scripts python - <<'PY'
           import os
           import sys
-          from tracker import decrypt, digest, load
-          from validate_data import validate
-
-          secret = os.environ.get("MIA_TRACKER_PASSWORD")
-          if not secret:
-              sys.exit("Секрет MIA_TRACKER_PASSWORD не настроен.")
+          from tracker import decrypt, load
+          from accounting import verify
           try:
-              baseline = decrypt(load("data.enc"), secret.encode())
-              source = decrypt(load("source-state.enc"), secret.encode())
-              assert validate(baseline)["ok"]
-              assert source["published_data_sha256"] == digest(baseline)
+              verify(decrypt(load("data.enc"), os.environ["MIA_TRACKER_PASSWORD"].encode()))
           except Exception:
-              sys.exit("Проверка пароля или целостности данных не прошла.")
-          print("Пароль и целостность данных проверены.")
+              sys.exit("Проверка бухгалтерских данных не прошла.")
           PY
-      - name: Определить необходимость проверки доступа
-        id: preflight
-        if: github.event_name == 'push'
-        run: |
-          if ! git diff --quiet HEAD^ HEAD -- .github/workflows/mia-refresh.yml scripts/check_sources.py scripts/refresh_daily.py; then
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Прочитать таблицы и подготовить обновление
-        id: refresh
-        continue-on-error: ${{ github.event_name == 'schedule' || github.event_name == 'push' }}
-        if: github.event_name == 'schedule' || inputs.mode == 'check' || inputs.mode == 'publish' || steps.preflight.outputs.needed == 'true'
-        env:
-          MIA_TRACKER_PASSWORD: ${{ secrets.MIA_TRACKER_PASSWORD }}
-          MIA_GOOGLE_CREDENTIALS: ${{ secrets.MIA_GOOGLE_CREDENTIALS }}
-        run: |
-          if [[ -z "$MIA_GOOGLE_CREDENTIALS" ]]; then
-            echo "::error::Секрет MIA_GOOGLE_CREDENTIALS не настроен."
-            exit 1
-          fi
-          python scripts/check_sources.py --state source-state.enc --output "$RUNNER_TEMP/review.enc"
-          result=$(python scripts/refresh_daily.py --reference HEAD \
-            --review "$RUNNER_TEMP/review.enc" --output "$RUNNER_TEMP/candidate")
-          printf '%s\n' "$result" >> "$GITHUB_STEP_SUMMARY"
-          case "$result" in
-            result=ready\ *) echo "ready=true" >> "$GITHUB_OUTPUT" ;;
-            result=review_required\ *) echo "::warning::Изменения требуют ручной сверки. Сайт оставлен на проверенной версии." ;;
-            result=unchanged\ *) echo "Все источники проверены, обновлений нет." ;;
-            *) exit 1 ;;
-          esac
-      - name: Отметить недоступность старых источников
-        if: steps.refresh.outcome == 'failure'
-        run: echo "::warning::Сверка прежних источников не прошла. Для сайта сохранён проверенный снимок. Журнал обновляется отдельно."
-      - name: Записать зашифрованное обновление
-        id: commit
-        if: steps.refresh.outcome == 'success' && steps.refresh.outputs.ready == 'true' && (github.event_name == 'schedule' || inputs.mode == 'publish')
-        run: |
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
-          cp "$RUNNER_TEMP/candidate/data.enc" "$RUNNER_TEMP/candidate/source-state.enc" .
-          git add -- data.enc source-state.enc
-          git -c user.name='mia-tracker[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'Ежедневное обновление трекера'
-          git push origin HEAD:refs/heads/main
-          echo "published=true" >> "$GITHUB_OUTPUT"
       - name: Подготовить файлы для сайта
         id: pages
-        if: steps.commit.outputs.published == 'true' || github.event_name == 'schedule' || github.event_name == 'push' || inputs.mode == 'deploy_current'
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'check'
         run: |
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           mkdir "$RUNNER_TEMP/pages"
