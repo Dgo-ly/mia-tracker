@@ -188,6 +188,19 @@ input[type="search"] { min-width: 220px; }
 :is(#tiles,#b-tiles){grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}
 #v-buh .controls,#v-buh select{max-width:100%;min-width:0}
 </style>
+<style>
+#rq-summary button,#rq-owners button,#rq-reset{font:inherit;color:var(--accent);cursor:pointer;background:transparent;border:0;text-align:left;padding:4px 0;font-weight:600}
+#rq-owners td:not(:first-child),#rq-summary td:not(:first-child),#rq-summary th:not(:first-child),#rq-rows td:nth-child(2){white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+#rq-summary tr:last-child td{background:var(--panel);font-weight:700}
+.rq-filters{justify-content:flex-start;gap:10px}
+.rq-filters>*{min-width:0;max-width:100%}
+#rq-by-person[hidden]{display:none}
+#rq-person{width:min(360px,100%)}
+#rq-rows td{min-width:135px;overflow-wrap:anywhere}
+#rq-rows td:first-child,#rq-rows td:nth-child(3){min-width:185px}
+#rq-rows td:nth-child(3){font-weight:600}
+#rq-rows th{z-index:1}
+</style>
 </head>
 <body>
 <div id="lock">
@@ -219,6 +232,26 @@ input[type="search"] { min-width: 220px; }
       <div class="card-h"><h2>Бух по первичке</h2><a href="https://docs.google.com/spreadsheets/d/1Oq6AV99TJu9BT2U3UPSdipOsdtWTvSHyjYlAi41W5Os/edit#gid=0" target="_blank" rel="noopener">Контрагенты по клиникам</a></div>
       <div class="card-h"><span id="w-info" role="status">Загрузка…</span><select id="w-period" aria-label="Период сравнения"><option value="1">За день</option><option value="7">За неделю</option></select></div>
     </section>
+    <section class="card" id="requests">
+      <div class="card-h"><h2>У кого запросить документы</h2><span class="sub" id="rq-date"></span></div>
+      <div class="guide">
+        <p>Проверьте наличие документов по остатку «Нам должны» и запросите недостающее. Сумма 1С может включать аванс. Если адресат неизвестен, уточните его у директора клиники или профильного отдела.</p>
+      </div>
+      <div class="scroll"><table id="rq-summary"></table></div>
+      <div class="card-h rq-filters">
+        <select id="rq-org" aria-label="Клиника для запроса"></select>
+        <select id="rq-kind" aria-label="Что проверить"><option value="">Все позиции</option><option value="ready">Адресат указан</option><option value="owner">Уточнить адресата</option><option value="match">Сверить контрагента</option><option value="basis">Проверить основание</option></select>
+        <select id="rq-person" aria-label="Ответственный"></select>
+        <input id="rq-find" aria-label="Поиск по списку запросов" type="search" placeholder="Поставщик, отдел или почта">
+        <button id="rq-reset" type="button">Сбросить</button>
+      </div>
+      <details class="guide" id="rq-by-person"><summary>Суммы по адресатам</summary>
+        <p class="sub">Только строки с однозначным совпадением и указанным адресатом без пометок о дополнительной проверке. Нажмите на адресата, чтобы открыть его список.</p>
+        <div class="scroll" style="max-height:320px"><table id="rq-owners"></table></div>
+      </details>
+      <div class="card-h"><b id="rq-total" role="status"></b><span class="sub">Сначала крупные суммы</span></div>
+      <div class="scroll" style="max-height:590px"><table id="rq-rows"></table></div>
+    </section>
     <section class="tiles" id="w-kpi"></section>
     <section class="card"><div class="card-h"><h2>Прогресс по клиникам</h2><span class="sub">Контрагент может работать с несколькими клиниками</span></div><div class="scroll"><table id="w-clinics"></table></div></section>
     <section class="card"><div class="card-h"><h2>Что изменилось</h2><span id="w-since" class="sub"></span></div><div class="scroll"><table id="w-diff"></table></div></section>
@@ -232,7 +265,7 @@ input[type="search"] { min-width: 220px; }
   </div>
   <div class="view" id="v-summary">
     <section class="card" aria-labelledby="primary-title">
-      <div class="card-h"><h2 id="primary-title">Бух по первичке</h2><a href="#work">Все контрагенты →</a></div>
+      <div class="card-h"><h2 id="primary-title">Бух по первичке</h2><a href="#work">Запросы документов →</a></div>
       <div id="primary-report" role="status">Загружаем реестр…</div>
       <div class="sub primary-note">Сравниваем записи в общем реестре на начало и конец периода. Автор правок неизвестен.</div>
     </section>
@@ -272,6 +305,7 @@ input[type="search"] { min-width: 220px; }
       <div class="card-h"><h2>Бух по первичке</h2><a href="#work">Открыть показатели</a></div>
       <div class="guide">
         <p>Бухгалтер проверяет документы и запрашивает недостающее у ответственных сотрудников. Трекер читает столбцы A–L листа «Лист1» в таблице «Контрагенты по клиникам».</p>
+        <p><b>Запросы документов.</b> В список попадают положительные остатки «Нам должны». Сопоставляем имя поставщика с реестром в рамках той же клиники. Регистр букв, ё/е и лишние пробелы не учитываем. Совпадения по части названия требуют проверки. Данные в столбце «Ответственный» могут относиться к отделу или сотруднику. Проверяйте адрес и наличие документа перед отправкой.</p>
         <p><b>Изменились.</b> Сравниваем реестр со снимком за день или неделю до последнего обновления. Прочерк означает, что снимка для сравнения нет. Изменения могут вносить разные сотрудники.</p>
         <p><b>Есть ответственный, %.</b> Доля контрагентов, для которых заполнено поле «Ответственный». Один и тот же контрагент учитывается в каждой своей клинике, а по сети одинаковые названия считаются один раз.</p>
         <p><b>ЭДО и СБИС.</b> Считаем заполненные поля, включая ответ «нет». По этим показателям нельзя определить, получены ли документы.</p>
@@ -347,6 +381,92 @@ input[type="search"] { min-width: 220px; }
     workTable("b-rows",["Юрлицо","Поставщик","Нам должны","Мы должны"],list.slice(0,limit).map(([name,p,d,org])=>[org,name,money(p),money(d)]));
     $("b-count").textContent=list.length?"Показано "+Math.min(limit,list.length)+" из "+list.length+" строк":"Совпадений нет";
     $("b-more").hidden=limit>=list.length;
+  }
+  function requestRows(accounts,registry){
+    const norm=s=>s.normalize("NFKC").toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
+    const orgNames=[links.krd,links.sever,links.lig,links.vas,links.loft];
+    const byClinic=registry.clinics.map((_,k)=>registry.days[Object.keys(registry.days).sort().at(-1)].filter(r=>r[1].includes(k)));
+    const rows=[];
+    for(const o of accounts.orgs){
+      const k=orgNames.indexOf(o.org), pool=byClinic[k]||[];
+      for(const [name,p] of o.rows){
+        if(p<=0)continue;
+        const key=norm(name);
+        const exact=pool.filter(r=>norm(r[0])===key);
+        const prefix=key.split("_")[0].trim();
+        const possible=exact.length?exact:pool.filter(r=>prefix!==key && norm(r[0])===prefix);
+        const r=possible.length===1?possible[0]:null;
+        const owner=r?.[4]?.trim()||"";
+        const flags=[];
+        let reason="";
+        if(exact.length!==1){
+          flags.push("match");
+          reason=possible.length>1?"Несколько совпадений":r?"Возможное совпадение · "+r[0]:"Нет совпадения по клинике";
+        }
+        const unclear=!owner || /\/|вообще нет|^нет$|^наша$|наше юр|бисалн|это реально|^[-—?]+$/i.test(owner);
+        if(unclear)flags.push("owner");
+        const note=[name,r?.[5],r?.[6]].join(" ");
+        if(/обеспечит|аванс|депозит|залог|списа[тн]|ликвид|не работаем|переплат|возврат|гарантийн|за[её]м/i.test(note))flags.push("basis");
+        if(!flags.length)flags.push("ready");
+        rows.push({org:label(o),name,p,owner,flags,reason,article:r?.[5],comment:r?.[6],edo:r?.[2],sbis:r?.[3]});
+      }
+    }
+    return rows.sort((a,b)=>b.p-a.p);
+  }
+  function showRequests(data){
+    const all=requestRows(D,data), org=$("rq-org"),person=$("rq-person"),kind=$("rq-kind"),find=$("rq-find");
+    const sum=rows=>rows.reduce((v,r)=>v+r.p,0);
+    const opts=(list,title)=>'<option value="">'+title+'</option>'+list.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+    const names=D.orgs.map(label);
+    org.innerHTML=opts(names,"Все клиники");
+    $("rq-date").textContent="1С на "+D.date+" · реестр "+data.time+" МСК";
+    workTable("rq-summary",["Клиника","Строки 1С","Нам должны","Адресат указан","Уточнить данные"],[...names,""].map((n,i)=>{
+      const rows=all.filter(r=>!n||r.org===n), ready=sum(rows.filter(r=>r.flags.includes("ready")));
+      return ['<button type="button" data-index="'+i+'">'+esc(n||"Вся сеть")+'</button>',rows.length,money(sum(rows)),money(ready),money(sum(rows)-ready)];
+    }),true);
+    const captions={ready:"Адресат указан",owner:"Уточнить адресата",match:"Сверить контрагента",basis:"Проверить основание"};
+    function render(rebuild){
+      const q=find.value.toLowerCase().trim();
+      const base=all.filter(r=>(!org.value||org.value===r.org)&&(!kind.value||r.flags.includes(kind.value)));
+      if(rebuild){
+        const groups=new Map();
+        for(const r of base)if(r.owner&&!r.flags.includes("match"))groups.set(r.owner,(groups.get(r.owner)||0)+r.p);
+        person.innerHTML='<option value="">Все ответственные</option>'+[...groups].sort((a,b)=>b[1]-a[1]).map(([x,p])=>'<option value="'+esc(x)+'">'+esc(x)+' · '+money(p)+'</option>').join("");
+      }
+      const list=base.filter(r=>(!person.value||(!r.flags.includes("match")&&r.owner===person.value))&&[r.name,r.owner,r.article,r.comment].join(" ").toLowerCase().includes(q));
+      const ready=new Map();
+      for(const row of list)if(row.flags.includes("ready")){
+        const v=ready.get(row.owner)||[0,0];v[0]++;v[1]+=row.p;ready.set(row.owner,v);
+      }
+      $("rq-by-person").hidden=!ready.size;
+      const addresses=[...ready].sort((a,b)=>b[1][1]-a[1][1]);
+      workTable("rq-owners",["Ответственный","Строки","Нам должны"],addresses.map(([name,[count,p]],i)=>[
+        '<button type="button" data-i="'+i+'">'+esc(name)+'</button>',count,money(p)]),true);
+      $("rq-owners").onclick=e=>{
+        const btn=e.target.closest("button");if(!btn)return;
+        const chosen=addresses[+btn.dataset.i][0];
+        kind.value="ready";render(true);person.value=chosen;render(false);
+        $("rq-by-person").open=false;
+      };
+      $("rq-total").textContent="Строк по фильтру · "+list.length+"  /  "+money(sum(list));
+      workTable("rq-rows",["Контрагент 1С","Нам должны","У кого запросить","Действие","Статья и комментарий","ЭДО / СБИС"],list.map(r=>[
+        '<b>'+esc(r.name)+'</b><div class="sub">'+esc(r.org)+'</div>',money(r.p),
+        (r.flags.includes("match")&&r.owner?"Возможно · ":"")+esc(r.owner||"Уточнить у клиники"),
+        r.flags.map(f=>'<div class="sub">'+captions[f]+'</div>').join("")+esc(r.reason),
+        esc([r.article,r.comment].filter(Boolean).join(" · ")||"—"),esc((r.edo||"—")+" / "+(r.sbis||"—"))
+      ]),true);
+      $("rq-rows").parentElement.scrollTop=0;
+    }
+    org.onchange=kind.onchange=()=>render(true);
+    person.onchange=find.oninput=()=>render(false);
+    function select(n){org.value=n;kind.value=find.value="";render(true)}
+    $("rq-reset").onclick=()=>select("");
+    $("rq-summary").onclick=e=>{
+      const btn=e.target.closest("button");if(!btn)return;
+      select(names[+btn.dataset.index]||"");
+      org.parentElement.scrollIntoView({block:"center"});
+    };
+    render(true);
   }
   function groupWork(rows) {
     const groups = new Map();
@@ -448,6 +568,7 @@ input[type="search"] { min-width: 220px; }
         return;
       }
       renderPrimaryReport(data);
+      showRequests(data);
       $("w-org").innerHTML='<option value="">Все клиники</option>'+data.clinics.map(n=>"<option>"+esc(n)+"</option>").join("");
       $("w-period").onchange=()=>renderWork(data);
       renderWork(data);
