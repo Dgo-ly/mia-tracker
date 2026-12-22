@@ -150,10 +150,63 @@ input[type="search"] { min-width: 220px; }
 #lock label input { padding: 0; width: 16px; height: 16px; }
 #lock .lerr { color: var(--accent); font-weight: 600; min-height: 1.2em; }
 </style>
+<style>
+:root{--accent:#08746d;--accent-soft:#ddf4ef;--accent-mid:#78cfc0;--bg:#f3f6fa;--panel:#edf3f7;--ink:#172e47;--line:#dce5ed;--muted:#566b80;--ok:#086857;--ok-soft:#def5ed;--warn:#915109;--warn-soft:#fff1d5;--bad:#ac3543;--bad-soft:#ffe8eb;--pill-work:#e2eefb;--pill-line:#becddb;color-scheme:light;--surface:white}
+.wrap,.view{grid-template-columns:minmax(0,1fr);gap:18px}
+.wrap>* , .view>*{min-width:0}
+header,#lock{background:radial-gradient(ellipse at 92% 10%,#146b72,transparent 58%),linear-gradient(115deg,#10263f,#163e58)}
+header{border-radius:18px;min-height:145px;padding:25px 28px}
+header .shine{fill:#8ae0cd;width:25px}
+header .sub,header .stamp{color:#d2e7ed;margin-top:8px}
+.brand{color:#90e6d3;letter-spacing:.13em;font-size:13px;margin-bottom:12px}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.16;font-weight:650;letter-spacing:-.035em}
+h2{font-size:20px;line-height:1.3;font-weight:650}
+.tabs{margin:0;gap:4px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 8px #132f4d06}
+.tabs a{font-size:13px;padding:10px;border:0;border-radius:9px;color:var(--muted)}
+.tabs a:hover,tbody tr:hover{background:#eff9f7}
+.tabs a[aria-current=page]{background:#153953;color:white}
+.tabs a .tb.bad{background:var(--bad-soft);color:var(--bad)}
+.card,.tile{border:1px solid var(--line);background:white;border-radius:16px;box-shadow:0 3px 10px #132f4d05}
+.tile{padding:18px;align-content:start;gap:8px}
+.tile .k{font-weight:600}.tile .v{letter-spacing:-.035em;font-size:28px}.tile .d{color:var(--muted);font-size:12px}
+.tile.attn{background:#16485d}
+.card-h{padding:18px 22px}
+th{background:#f4f8fa}th,td{padding:12px 14px}
+a{color:var(--accent);text-underline-offset:3px}
+#v-work a,#v-summary>a{background:var(--accent-soft);color:#075f58;padding:9px 14px;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;justify-self:start}
+#v-work select,#v-work input,#w-paste{border:1px solid #ccd9e2;border-radius:9px;background:white;color:var(--ink);padding:10px;font:inherit;font-size:14px;max-width:100%}
+#w-paste{width:100%;min-height:90px}
+#v-work details{padding:16px 22px;font-size:14px;color:var(--muted)}
+#v-work summary{color:var(--accent);font-weight:600;cursor:pointer}
+#v-work .card-h.sub{background:#f6f9fb;border-bottom:0}
+#v-work:not(.ready)>:not(:first-child),#v-work:not(.ready) #w-period,#v-work:not(.ready) .card-h.sub{display:none}
+#v-work:not(.ready) #w-info{padding:16px;background:#fff5df;color:#815214;border-radius:10px;width:100%}
+#w-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
+#w-kpi .tile:last-child{grid-column:span 2;background:#e1f5ef;color:#075e56}
+#lock{overflow:auto}
+#lock form{max-width:430px;background:white;border-radius:24px;padding:clamp(22px,5vw,40px);box-shadow:0 25px 75px #00162755;gap:16px;margin:auto}
+#lock .brand{color:#126c66;margin-bottom:6px}
+#lock .brand svg{background:#dff6f0;width:42px;height:42px;padding:9px;border-radius:12px}
+#lock h1{letter-spacing:-.035em;font-size:28px}
+#lock input,#lock button{border-radius:10px}
+#lock button:hover{background:#065f59}
+#lock .lerr:empty{display:none}
+#lock .lerr{color:var(--bad)}
+@media(max-width:850px){
+.tabs{flex-wrap:nowrap;overflow-x:auto}
+#w-kpi,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{padding:13px}.tile .v{font-size:21px;overflow-wrap:anywhere}
+header{padding:20px}.stamp{text-align:left}
+.card-h,#v-work details{padding:15px}
+#v-work select{width:100%}
+h2{font-size:18px}
+}
+</style>
 </head>
 <body>
 <div id="lock">
   <form id="lock-f" autocomplete="on">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" style="fill:none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 11h8m-8 5 3 3 5-5"/></svg>МИА.РФ</div>
     <h1>Трекер закрывающих документов</h1>
     <p>Введите пароль, чтобы открыть трекер.</p>
     <input id="lock-p" type="password" autocomplete="current-password" placeholder="Пароль" required>
@@ -169,7 +222,7 @@ input[type="search"] { min-width: 220px; }
     <div>
       <div class="brand">МИА.РФ</div>
       <h1>Трекер закрывающих документов</h1>
-      <div class="sub">Оплачено поставщикам без закрывающих документов, по ООО сети</div>
+      <div class="sub">Контроль оплат и первичных документов по клиникам</div>
     </div>
     <div class="stamp" id="stamp">Загружаю данные…</div>
   </header>
@@ -178,13 +231,13 @@ input[type="search"] { min-width: 220px; }
 
   <div class="view" id="v-work" hidden>
     <section class="card">
-      <div class="card-h"><h2>Елизавета · контроль первички</h2><a href="https://docs.google.com/spreadsheets/d/1Oq6AV99TJu9BT2U3UPSdipOsdtWTvSHyjYlAi41W5Os/edit#gid=0" target="_blank" rel="noopener">Контрагенты по клиникам ↗</a></div>
+      <div class="card-h"><h2>Бух по первичке</h2><a href="https://docs.google.com/spreadsheets/d/1Oq6AV99TJu9BT2U3UPSdipOsdtWTvSHyjYlAi41W5Os/edit#gid=0" target="_blank" rel="noopener">Контрагенты по клиникам</a></div>
       <div class="card-h"><span id="w-info" role="status">Загрузка…</span><select id="w-period" aria-label="Период сравнения"><option value="1">За день</option><option value="7">За неделю</option></select></div>
-      <details style="padding:14px 20px"><summary style="cursor:pointer">Посмотреть свежие данные из «Лист1»</summary>
+      <details ><summary style="cursor:pointer">Вставить данные из таблицы</summary>
         <p>Скопируйте диапазон A1:X вместе с заголовками и вставьте ниже. Предпросмотр остаётся в этой вкладке до перезагрузки и не меняет историю.</p>
         <textarea id="w-paste" style="width:100%" aria-label="Данные из Лист1"></textarea><div id="w-message" role="alert"></div>
       </details>
-      <div class="card-h sub">Сравниваем снимки общего реестра. Автор правок неизвестен. Закрытыми считаем статусы «Закрыто» и «Не требуется». Дубликаты имени объединены, спорные изменения пропущены.</div>
+
     </section>
     <section class="tiles" id="w-kpi"></section>
     <section class="card"><div class="card-h"><h2>Прогресс по клиникам</h2><span class="sub">Контрагент может работать с несколькими клиниками</span></div><div class="scroll"><table id="w-clinics"></table></div></section>
@@ -195,9 +248,10 @@ input[type="search"] { min-width: 220px; }
       <input id="w-search" type="search" placeholder="Поиск контрагента" aria-label="Поиск контрагента"></div>
       <div class="scroll" style="max-height:520px"><table id="w-list"></table></div>
     </section>
+    <details class="card"><summary>Как считаются показатели</summary><p>Сравниваем снимки общего реестра. Автор правок неизвестен. В завершённые входят статусы «Закрыто» и «Не требуется». Одинаковые названия объединены, спорные изменения пропущены.</p></details>
   </div>
   <div class="view" id="v-summary">
-    <a href="#work">Первичка · работа Елизаветы →</a>
+    <a href="#work">Бух по первичке</a>
     <section class="tiles" id="tiles" aria-label="Итоги по сети"></section>
     <section class="card" aria-labelledby="h-clin">
       <div class="card-h">
@@ -320,7 +374,7 @@ input[type="search"] { min-width: 220px; }
   /* ---------- tabs ---------- */
   function renderTabs() {
     var html = '<a href="#svodka" data-v="svodka">Сводка</a>';
-    html += '<a href="#work" data-v="work">Елизавета · первичка</a>';
+    html += '<a href="#work" data-v="work">Бух по первичке</a>';
     D.clinics.forEach(function (c) {
       var code = CODES[c.sheet] || c.sheet, share = c.totals.unclosed ? c.totals.attention / c.totals.unclosed : 0;
       html += '<a href="#' + code + '" data-v="' + code + '">' + esc(SHORT[code] || c.title) + '<span class="tb' + (share >= 0.05 ? " bad" : "") + '" title="Требует внимания">' + mln(c.totals.attention).replace(" ₽", "") + "</span></a>";
@@ -339,6 +393,7 @@ input[type="search"] { min-width: 220px; }
     if (view === "svodka") { renderTiles(); renderClinics(); renderChanges(); }
     else if (view === "buh") { renderBuh(); }
     else if (view !== "work" && view !== "legenda") { stFilter = "__attn"; query = ""; $("f-q").value = ""; supLimit = 150; cChgAll = false; renderClinic(); }
+    $("tabs").querySelector("[aria-current]")?.scrollIntoView({block:"nearest",inline:"nearest"});
     window.scrollTo(0, 0);
   }
 
@@ -548,6 +603,7 @@ input[type="search"] { min-width: 220px; }
   function renderWork(data) {
     const dates=Object.keys(data.days).sort(), day=dates.at(-1), names=data.clinics;
     if(!day) throw Error();
+    $("v-work").classList.add("ready");
     const rows=data.days[day], groups=groupWork(rows);
     const target=new Date(Date.parse(day)-Number($("w-period").value)*86400000).toISOString().slice(0,10);
     const diff=data.days[target]?workChanges(groupWork(data.days[target]),groups,names):null;
@@ -556,7 +612,7 @@ input[type="search"] { min-width: 220px; }
     const closed=(r,k)=>["Закрыто","Не требуется"].includes(r[7+k]);
     const done=count(groups,r=>r[1].every(k=>closed(r,k)));
     const pct=(n,total)=>total?Math.round(100*n/total)+"%":"—";
-    $("w-info").textContent="Снимок "+data.time+" МСК"+(data.enabled?"":" · Столбцы статусов ещё не подключены");
+    $("w-info").textContent="Снимок "+data.time+(data.time.includes("ручной")?"":" МСК")+(data.enabled?"":" · Столбцы статусов ещё не подключены");
     $("w-kpi").innerHTML=[["Контрагенты",groups.size,"уникальных названий"],["Изменились",updated,"за выбранный период"],["Есть ответственный",count(groups,r=>r[4]),"по реестру"],["ЭДО / Контур",count(groups,r=>r[2]),"поле заполнено"],["СБИС",count(groups,r=>r[3]),"поле заполнено"],["Осталось",data.enabled?groups.size-done:"—","по всем клиникам"],["Завершено",data.enabled?pct(done,groups.size):"—","по всем клиникам"]].map(x=>tile(...x)).join("");
     workTable("w-clinics",["Клиника","Всего","Ответственный","Запрошено / напомнили","Получено","Закрыто / не требуется","Прогресс"],names.map((n,k)=>{
       const g=groupWork(rows.filter(r=>r[1].includes(k))), c=count(g,r=>closed(r,k)), p=pct(c,g.size);
@@ -599,7 +655,7 @@ input[type="search"] { min-width: 220px; }
     }).filter(r=>r[1].length);
     if(!items.length)throw Error();
     const today=new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Moscow"});
-    return {days:{...history,[today]:items},enabled,clinics,time:today+" · ручной просмотр"};
+    return {days:{...history,[today]:items},enabled,clinics,time:today.split("-").reverse().join(".")+" · ручной просмотр"};
   }
   async function initWork(pass) {
     let history={}, preview=false;
@@ -619,7 +675,7 @@ input[type="search"] { min-width: 220px; }
       const data=await decrypt(await response.json(),pass);
       history=data.days;
       if(!preview) display(data);
-    } catch(e) { if(!preview)$("w-info").textContent="Снимок недоступен. Проверьте права на «Лист1» или вставьте данные ниже."; }
+    } catch(e) { if(!preview)$("w-info").textContent="Нет свежих данных из Google Таблиц. Для просмотра сводки вставьте данные из «Лист1» ниже."; }
   }
   function init(data) {
     D = data;
