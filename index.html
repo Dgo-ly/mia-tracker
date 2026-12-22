@@ -159,6 +159,17 @@ input[type="search"] { min-width: 220px; }
 #v-work select,#v-work input{max-width:100%}
 #v-work a{color:var(--accent);font-size:14px}
 .guide{padding:16px 22px;display:grid;gap:12px;line-height:1.55}.guide p{margin:0;max-width:95ch}.guide summary{cursor:pointer}.guide a,.guide summary,#v-legend a,.back-link{color:var(--accent)}
+#primary-report{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 20px}
+.period-report{background:var(--panel);border-radius:16px;padding:18px;min-width:0}
+.period-report h3{font-size:19px;font-weight:700;margin-bottom:4px}
+.period-report p{margin:12px 0 0}
+.period-report strong{font-size:28px;color:var(--accent);margin-right:8px}
+.period-report dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0;font-size:14px}
+.period-report dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.period-report summary,#v-summary a{cursor:pointer;color:var(--accent)}
+.period-report .scroll{max-height:310px;background:var(--surface);margin-top:12px}
+.primary-note{padding:0 20px 18px}
+@media(max-width:720px){#primary-report{grid-template-columns:minmax(0,1fr);padding:12px}}
 #w-info{color:var(--muted);font-size:14px}
 #w-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}
 #w-kpi .tile:last-child{grid-column:span 2;background:var(--accent);color:white}
@@ -213,6 +224,11 @@ input[type="search"] { min-width: 220px; }
     <details class="card"><summary>Как считаются показатели</summary><p>Сравниваем снимки общего реестра. Автор правок неизвестен. Процент показывает долю контрагентов с заполненным полем «Ответственный». Одинаковые названия объединены, спорные изменения пропущены.</p></details>
   </div>
   <div class="view" id="v-summary">
+    <section class="card" aria-labelledby="primary-title">
+      <div class="card-h"><h2 id="primary-title">Бух по первичке</h2><a href="#work">Все контрагенты →</a></div>
+      <div id="primary-report" role="status">Загружаем реестр…</div>
+      <div class="sub primary-note">Сравниваем записи в общем реестре на начало и конец периода. Автор правок неизвестен.</div>
+    </section>
     <section class="tiles" id="tiles" aria-label="Итоги по сети"></section>
     <section class="card" aria-labelledby="h-clin">
       <div class="card-h">
@@ -223,11 +239,6 @@ input[type="search"] { min-width: 220px; }
         </div>
       </div>
       <div class="scroll"><table id="clin"></table></div>
-    </section>
-    <section class="card" aria-labelledby="h-chg">
-      <div class="card-h"><h2 id="h-chg">Что изменилось по сети</h2><span class="sub" id="chg-sub"></span></div>
-      <div class="scroll"><table id="chg"></table></div>
-      <div class="more" id="chg-more" hidden><button type="button" id="chg-more-btn">Показать все изменения</button></div>
     </section>
   </div>
 
@@ -314,7 +325,7 @@ input[type="search"] { min-width: 220px; }
 <script>
 (function () {
   "use strict";
-  var D = null, period = "day", view = "svodka", stFilter = "__attn", query = "", supLimit = 150, chgAll = false, cChgAll = false;
+  var D = null, period = "day", view = "svodka", stFilter = "__attn", query = "", supLimit = 150, cChgAll = false;
   var CODES = { "АМИ Клиник Север": "sever", "Стоматолог ЛА КРД": "krd", "Стоматолог ЛА МСК": "msk", "Лофтдент": "loft", "МИА Василеостровский": "vas", "МИА Лиговский": "lig" };
   var SHORT = { sever: "АМИ Север", krd: "Стоматолог КРД", msk: "Стоматолог МСК", loft: "Лофтдент", vas: "МИА Васька", lig: "МИА Лиговский" };
   var $ = function (id) { return document.getElementById(id); };
@@ -358,7 +369,7 @@ input[type="search"] { min-width: 220px; }
     $("v-summary").hidden = view !== "svodka"; $("v-legend").hidden = view !== "legenda"; $("v-buh").hidden = view !== "buh";
     $("v-work").hidden = view !== "work";
     $("v-clinic").hidden = view === "work" || view === "svodka" || view === "legenda" || view === "buh";
-    if (view === "svodka") { renderTiles(); renderClinics(); renderChanges(); }
+    if (view === "svodka") { renderTiles(); renderClinics(); }
     else if (view === "buh") { renderBuh(); }
     else if (view !== "work" && view !== "legenda") { stFilter = "__attn"; query = ""; $("f-q").value = ""; supLimit = 150; cChgAll = false; renderClinic(); }
     $("tabs").querySelector("[aria-current]")?.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -376,22 +387,20 @@ input[type="search"] { min-width: 220px; }
     var lab = C ? " с " + C.base : "";
     $("tiles").innerHTML = tile("Не закрыто всего", mln(tot), C ? delta(tot, totB) + lab : "") +
       tile("Требует внимания", mln(att), C ? delta(att, attB) + lab : "", "attn") +
-      tile("Закрыто по статусам", mln(closed), '<span class="flat">' + Math.round(tot ? closed / tot * 100 : 0) + "% от незакрытого в срезах</span>") +
-      tile("Изменённых строк", (C ? C.n_items : 0).toLocaleString("ru-RU"), '<span class="flat">' + (C ? "с " + C.base : "нет данных для сравнения") + "</span>");
+      tile("Закрыто по статусам", mln(closed), '<span class="flat">' + Math.round(tot ? closed / tot * 100 : 0) + "% от незакрытого в срезах</span>");
   }
   function renderClinics() {
-    var C = cmp(), rows = "", s = { u: 0, a: 0, ab: 0, nc: 0, ns: 0 };
+    var C = cmp(), rows = "", s = { u: 0, a: 0, ab: 0 };
     D.clinics.forEach(function (c) {
       var t = c.totals, p = C && C.per[c.sheet], share = t.unclosed ? t.attention / t.unclosed : 0, code = CODES[c.sheet];
-      s.u += t.unclosed; s.a += t.attention; s.ab += p && p.known ? p.att_before : t.attention; s.nc += p ? p.comments : 0; s.ns += p ? p.statuses : 0;
+      s.u += t.unclosed; s.a += t.attention; s.ab += p && p.known ? p.att_before : t.attention;
       rows += "<tr><td class='clin-name'><a href='#" + code + "' style='font-size:15px;margin:0;font-weight:700'>" + esc(c.title) + "</a><div class='sub'>" + (c.acc_date ? "суммы: 1С на " + esc(c.acc_date) + " · комментарии: " + esc(c.cut) : "срез " + esc(c.cut) + (c.prev ? ", пред. " + esc(c.prev) : "")) + "</div></td>" +
         "<td class='r num'>" + t.n + "</td><td class='r num'>" + mln(t.unclosed) + "<div class='sub'>" + (p && p.known ? delta(t.unclosed, p.unclosed_before) : "") + "</div></td>" +
         "<td class='r num'>" + mln(t.attention) + "<div class='bar' title='" + Math.round(share * 100) + "% от незакрытого'><i style='width:" + Math.min(100, share * 100).toFixed(1) + "%'></i></div></td>" +
-        "<td class='r num'>" + (p && p.known ? delta(t.attention, p.att_before) : "<span class='flat'>—</span>") + "</td>" +
-        "<td class='r num'>" + (p ? p.comments : "—") + "</td><td class='r num'>" + (p ? p.statuses : "—") + "</td><td>" + grade(c, p) + "</td></tr>";
+        "<td class='r num'>" + (p && p.known ? delta(t.attention, p.att_before) : "<span class='flat'>—</span>") + "</td></tr>";
     });
-    $("clin").innerHTML = "<thead><tr><th>Клиника</th><th class='r'>Поставщиков</th><th class='r'>Не закрыто</th><th class='r'>Требует внимания</th><th class='r'>Изменение" + (C ? " с " + esc(C.base) : "") + "</th><th class='r'>Новых комментариев</th><th class='r'>Смен статуса</th><th>Оценка</th></tr></thead><tbody>" + rows +
-      "</tbody><tfoot><tr><td>Итого по сети</td><td></td><td class='r num'>" + mln(s.u) + "</td><td class='r num'>" + mln(s.a) + "</td><td class='r num'>" + (C ? delta(s.a, s.ab) : "—") + "</td><td class='r num'>" + (C ? s.nc : "—") + "</td><td class='r num'>" + (C ? s.ns : "—") + "</td><td></td></tr></tfoot>";
+    $("clin").innerHTML = "<thead><tr><th>Клиника</th><th class='r'>Поставщиков</th><th class='r'>Не закрыто</th><th class='r'>Требует внимания</th><th class='r'>Изменение" + (C ? " с " + esc(C.base) : "") + "</th></tr></thead><tbody>" + rows +
+      "</tbody><tfoot><tr><td>Итого по сети</td><td></td><td class='r num'>" + mln(s.u) + "</td><td class='r num'>" + mln(s.a) + "</td><td class='r num'>" + (C ? delta(s.a, s.ab) : "—") + "</td></tr></tfoot>";
   }
   function changeTable(items, withClinic) {
     var title = {}; D.clinics.forEach(function (c) { title[c.sheet] = SHORT[CODES[c.sheet]] || c.title; });
@@ -401,15 +410,6 @@ input[type="search"] { min-width: 220px; }
           (i.f === i.t ? pill(i.t) + " <span class='sub'>новый комментарий</span>" : (i.f ? pill(i.f) : "<span class='sub'>—</span>") + " → " + pill(i.t)) + "</td><td class='cmt'>" + esc(i.c) + "</td></tr>";
       }).join("") + "</tbody>";
   }
-  function renderChanges() {
-    var C = cmp();
-    if (!C) { $("chg").innerHTML = ""; $("chg-sub").textContent = "Сравнение появится после следующего обновления"; $("chg-more").hidden = true; return; }
-    $("chg-sub").textContent = "С " + C.base + " по " + D.date + ": " + C.n_items + " строк, сначала крупные суммы";
-    if (!C.items.length) { $("chg").innerHTML = "<tbody><tr><td class='empty'>Ни в одной таблице за этот период ничего не поменялось.</td></tr></tbody>"; $("chg-more").hidden = true; return; }
-    $("chg").innerHTML = changeTable(chgAll ? C.items : C.items.slice(0, 20), true);
-    $("chg-more").hidden = chgAll || C.items.length <= 20;
-  }
-
   /* ---------- clinic tab ---------- */
   function renderClinic() {
     var c = clinicBy(view), t = c.totals, C = cmp(), p = C && C.per[c.sheet];
@@ -536,10 +536,10 @@ input[type="search"] { min-width: 220px; }
   }
 
   function setPeriod(p) {
-    period = p; chgAll = false; cChgAll = false;
+    period = p; cChgAll = false;
     Array.prototype.forEach.call(document.querySelectorAll(".p-day"), function (b) { b.setAttribute("aria-pressed", p === "day" ? "true" : "false"); });
     Array.prototype.forEach.call(document.querySelectorAll(".p-week"), function (b) { b.setAttribute("aria-pressed", p === "week" ? "true" : "false"); });
-    if (view === "svodka") { renderTiles(); renderClinics(); renderChanges(); }
+    if (view === "svodka") { renderTiles(); renderClinics(); }
     else if (view !== "work" && view !== "legenda" && view !== "buh") renderClinic();
   }
 
@@ -567,6 +567,41 @@ input[type="search"] { min-width: 220px; }
   function workTable(id,headers,rows,html=false) {
     $(id).innerHTML="<thead><tr>"+headers.map(x=>"<th>"+esc(x)+"</th>").join("")+"</tr></thead><tbody>"+
       rows.map(row=>"<tr>"+row.map(x=>"<td>"+(html?x:esc(x===""?"—":x))+"</td>").join("")+"</tr>").join("")+"</tbody>";
+  }
+  function renderPrimaryReport(data) {
+    const dates=Object.keys(data.days).sort(), day=dates.at(-1), current=groupWork(data.days[day]);
+    const fmt=d=>d.split("-").reverse().join(".");
+    const root=$("primary-report");
+    root.replaceChildren();
+    for(const n of [1,7]){
+      const target=new Date(Date.parse(day)-n*86400000).toISOString().slice(0,10);
+      const panel=document.createElement("article");
+      panel.className="period-report";
+      root.append(panel);
+      panel.innerHTML="<h3>"+(n===1?"За день":"За неделю")+"</h3>";
+      if(!data.days[target]){
+        panel.innerHTML+='<div class="sub">Снимок от '+fmt(day)+'</div><p>Нет снимка за '+fmt(target)+' для сравнения.</p>';
+        continue;
+      }
+      const diff=workChanges(groupWork(data.days[target]),current,data.clinics);
+      const total=new Set(diff.map(r=>r[0])).size;
+      panel.innerHTML+='<div class="sub">'+fmt(target)+' → '+fmt(day)+'</div><p>Контрагентов с изменениями · <strong>'+total+'</strong></p>';
+      if(!diff.length)continue;
+      const metrics=[
+        ["Добавлено контрагентов",r=>r[1]==="Реестр"&&r[3]==="Добавлен"],
+        ["Убрано из реестра",r=>r[1]==="Реестр"&&r[3]==="Убран"],
+        ["Заполнено пустых полей «Ответственный»",r=>r[1]==="Ответственный"&&!r[2]&&r[3]],
+        ["Заменено или убрано ответственных",r=>r[1]==="Ответственный"&&r[2]],
+        ["Изменено комментариев",r=>r[1]==="Комментарий"],
+        ["Изменено полей ЭДО и СБИС",r=>["ЭДО / Контур","СБИС"].includes(r[1])],
+        ["Изменено статей и привязок к клиникам",r=>["Статья","Клиники"].includes(r[1])]
+      ];
+      panel.innerHTML+="<dl>"+metrics.map(([label,test])=>{
+        const count=diff.filter(test).length;
+        return count?"<dt>"+label+"</dt><dd>"+count+"</dd>":"";
+      }).join("")+'</dl><details><summary>Посмотреть изменения ('+diff.length+')</summary><div class="scroll"><table id="summary-diff-'+n+'"></table></div></details>';
+      workTable("summary-diff-"+n,["Контрагент","Поле","Было","Стало"],diff);
+    }
   }
   function renderWork(data) {
     const dates=Object.keys(data.days).sort(), day=dates.at(-1), names=data.clinics;
@@ -604,13 +639,14 @@ input[type="search"] { min-width: 220px; }
       if(!response.ok) throw Error();
       const data=await decrypt(await response.json(),pass);
       if(!Object.keys(data.days).length) {
-        $("w-info").textContent="Ждём доступа к Google Таблице. Сводка появится после первой синхронизации.";
+        $("primary-report").textContent=$("w-info").textContent="Ждём доступа к Google Таблице. Сводка появится после первой синхронизации.";
         return;
       }
+      renderPrimaryReport(data);
       $("w-org").innerHTML='<option value="">Все клиники</option>'+data.clinics.map(n=>"<option>"+esc(n)+"</option>").join("");
       $("w-period").onchange=()=>renderWork(data);
       renderWork(data);
-    } catch(e) { $("w-info").textContent="Не удалось загрузить сводку из Google Таблиц."; }
+    } catch(e) { $("primary-report").textContent=$("w-info").textContent="Не удалось загрузить сводку из Google Таблиц."; }
   }
   function init(data) {
     D = data;
@@ -622,7 +658,6 @@ input[type="search"] { min-width: 220px; }
     Array.prototype.forEach.call(document.querySelectorAll(".p-week"), function (b) { b.addEventListener("click", function () { setPeriod("week"); }); });
     $("f-q").addEventListener("input", function () { query = this.value; supLimit = 150; renderSup(); });
     $("sup-more-btn").addEventListener("click", function () { supLimit += 300; renderSup(); });
-    $("chg-more-btn").addEventListener("click", function () { chgAll = true; renderChanges(); });
     $("c-chg-more-btn").addEventListener("click", function () { cChgAll = true; renderClinicChanges(); });
     $("b-f-org").addEventListener("change", function () { bOrg = this.value; bLimit = 150; renderBuhRows(); });
     $("b-q").addEventListener("input", function () { bQ = this.value; bLimit = 150; renderBuhRows(); });
