@@ -1,0 +1,63 @@
+name: Сверка остатков с отчётами 1С
+on:
+  workflow_dispatch:
+    inputs:
+      expected:
+        description: Контрольные суммы по юридическим лицам (JSON)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r requirements.txt
+      - name: Сравнить остатки без вывода финансовых данных
+        env:
+          MIA_TRACKER_PASSWORD: ${{ secrets.MIA_TRACKER_PASSWORD }}
+          EXPECTED: ${{ inputs.expected }}
+        run: |
+          PYTHONPATH=scripts python - <<'PY'
+          from collections import defaultdict
+          from decimal import Decimal
+          import hashlib,json
+          from validate_data import name_key
+
+          def amounts(p,d):
+              return [int((Decimal(str(x or 0))*100).to_integral_exact()) for x in (p,d)]
+
+          def digest(data):
+              return hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
+
+          def summary(rows,totals,date):
+              merged=defaultdict(lambda:[0,0])
+              for name,p,d in rows:
+                  if p or d:
+                      balance=merged[name_key(name)]
+                      balance[0]+=p
+                      balance[1]+=d
+              return dict(period=digest(date), totals=digest(totals), balances=digest(sorted(merged.values())), suppliers=digest(merged))
+          import os
+          from tracker import decrypt,load
+          from validate_data import validate
+          data=decrypt(load("data.enc"),os.environ["MIA_TRACKER_PASSWORD"].encode())
+          assert validate(data)["ok"]
+          expected=json.loads(os.environ["EXPECTED"])
+          assert set(expected)=={digest(o["org"]) for o in data["acc"]}, "Entity mismatch"
+          clinics={c["sheet"]:c for c in data["clinics"]}
+          ok=True
+          for o in data["acc"]:
+              key=digest(o["org"])
+              rows=[(r["n"],*amounts(r["p"],r["d"])) for s in o["sheets"] for r in clinics[s]["rows"]]
+              result=summary(rows,amounts(o["total_1c"],o["debt_1c"]),o["date"])
+              errors=[k for k in result if result[k]!=expected[key][k]]
+              print("CHECK",list(expected).index(key),",".join(errors) or "OK")
+              ok=ok and not errors
+          if not ok:
+              raise SystemExit("Reconciliation required")
+          PY
